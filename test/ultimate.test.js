@@ -246,6 +246,11 @@ test('Phase 39 : migration V6 lecture seule avec SHA-256 et refus d’écrasemen
     assert.equal(checkRepo.getListing('gunpla', 'm1')?.title, 'Bandai MG Barbatos');
     checkRepo.close();
 
+    // Sans monitor-state.json, createApp hydrate le flux mémoire depuis nightshade.db
+    const appMigrated = await createApp({ dataDir: dir, notifications: { local: false } });
+    assert.ok(appMigrated.manager.items.some(it => it.id === 'm1' && it.title === 'Bandai MG Barbatos'));
+    await appMigrated.close();
+
     assert.throws(() => migrateV6(srcDb, dstDb), /existe déjà/i);
   } finally {
     await fsp.rm(dir, { recursive: true, force: true });

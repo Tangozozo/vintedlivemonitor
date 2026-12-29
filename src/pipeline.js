@@ -74,9 +74,59 @@ class MonitorManager extends EventEmitter {
       if (it?.profileId && it?.id) this.itemsByKey.set(`${it.profileId}:${it.id}`, it);
     }
     if (this.repository) {
+      let hydrated = false;
       for (const profileId of this.profiles.keys()) {
+        const profile = this.profiles.get(profileId);
         for (const dbListing of this.repository.getListings(profileId, 600)) {
-          this.syncListingFromDb(profileId, dbListing);
+          const key = `${profileId}:${dbListing.id}`;
+          if (this.itemsByKey.has(key)) {
+            this.syncListingFromDb(profileId, dbListing);
+          } else {
+            const record = {
+              id: dbListing.id,
+              profileId,
+              profileLabel: profile?.label || profileId,
+              title: dbListing.title || 'Sans titre',
+              description: '',
+              price: dbListing.price,
+              oldPrice: null,
+              priceDrop: false,
+              priceHistory: [{ price: dbListing.price, ts: dbListing.detectedAt }],
+              currency: dbListing.currency || 'EUR',
+              photo: dbListing.photo || null,
+              url: dbListing.url,
+              source: 'sqlite',
+              detectedAt: dbListing.detectedAt,
+              score: dbListing.score,
+              confidence: dbListing.confidence,
+              status: 'match',
+              workflowStatus: dbListing.status || 'new',
+              notes: dbListing.notes || '',
+              purchasePrice: dbListing.purchasePrice ?? null,
+              salePrice: dbListing.salePrice ?? null,
+              comparableQuery: dbListing.comparableQuery || null,
+              recognition: dbListing.recognition || null,
+              tags: dbListing.tags || [],
+              attributes: dbListing.attributes || {},
+              breakdown: [],
+              uncertainReasons: [],
+              valuation: null,
+              feedback: null
+            };
+            this.items.push(record);
+            this.itemsByKey.set(key, record);
+            this.seen.add(key);
+            if (Number.isFinite(dbListing.price)) this.prices[key] = dbListing.price;
+            hydrated = true;
+          }
+        }
+      }
+      if (hydrated) {
+        this.items.sort((a, b) => (b.detectedAt || 0) - (a.detectedAt || 0));
+        if (this.items.length > 600) {
+          this.items.length = 600;
+          this.itemsByKey.clear();
+          for (const it of this.items) this.itemsByKey.set(`${it.profileId}:${it.id}`, it);
         }
       }
     }
