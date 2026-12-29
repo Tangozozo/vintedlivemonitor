@@ -11,7 +11,7 @@ const { AntiBlockGuard, VintedCatalogSource, LocalFeedSource, SimulatorSource } 
 const { Notifier } = require('../src/notifier');
 const { MetricsCollector } = require('../src/metrics');
 const { MonitorManager } = require('../src/pipeline');
-const { redactSecrets } = require('../src/utils');
+const { redactSecrets, photoOf } = require('../src/utils');
 
 async function makeTempDir() {
   return fsp.mkdtemp(path.join(os.tmpdir(), 'vm-test-'));
@@ -261,6 +261,65 @@ test('v1.1.0 : aperçu avant activation, rejets repêchables, historique multi-b
     assert.ok(snap.receptionMedianMs >= 0);
     assert.ok(snap.classificationMedianMs >= 0);
     assert.ok(snap.notificationMedianMs >= 0);
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('Phase 17 : timeouts fetch, troncature caption Telegram (<= 1020) et validation photoOf', async () => {
+  const dir = await makeTempDir();
+  try {
+    // 1. Timeout VintedCatalogSource
+    const slowSource = new VintedCatalogSource(dir, {
+      timeoutMs: 35,
+      fetchImpl: (_url, { signal }) => new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason || new Error('aborted')), { once: true });
+      })
+    });
+    await assert.rejects(() => slowSource.fetchSearch('gunpla'));
+
+    // 2. Timeout Notifier + troncature Telegram
+    const slowNotifier = new Notifier(
+      { local: false, discordWebhookUrl: 'https://discord.com/api/webhooks/1/x' },
+      {
+        timeoutMs: 35,
+        fetchImpl: (_url, { signal }) => new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason || new Error('aborted')), { once: true });
+        })
+      }
+    );
+    slowNotifier.on('notification-error', () => {});
+    await slowNotifier.enqueue({ kind: 'new-item', id: 't1', profileLabel: 'Gunpla', title: 'Test', price: 10, score: 80, confidence: 80, url: 'https://vinted.fr/items/1' });
+    assert.equal(slowNotifier.stats.failed, 1);
+
+    let sentBody = null;
+    const tgNotifier = new Notifier(
+      { local: false, telegramBotToken: '123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ12345', telegramChatId: '999' },
+      {
+        fetchImpl: async (_url, opts) => {
+          sentBody = JSON.parse(opts.body);
+          return new Response('{"ok":true}', { status: 200 });
+        }
+      }
+    );
+    await tgNotifier.enqueue({
+      kind: 'new-item',
+      id: 't2',
+      profileLabel: 'Gunpla',
+      title: 'A'.repeat(1300),
+      price: 50,
+      score: 90,
+      confidence: 90,
+      photo: 'https://example.test/p.jpg',
+      url: 'https://www.vinted.fr/items/2'
+    });
+    assert.ok(sentBody.caption.length <= 1020);
+
+    // 3. Validation photoOf
+    assert.equal(photoOf({ photo: { url: 'javascript:alert(1)' } }), null);
+    assert.equal(photoOf({ photo: { url: 'data:image/png;base64,AAA' } }), null);
+    assert.equal(photoOf({ photo: { url: 'file:///etc/passwd' } }), null);
+    assert.equal(photoOf({ photo: { url: 'https://images.vinted.net/1.jpg' } }), 'https://images.vinted.net/1.jpg');
   } finally {
     await fsp.rm(dir, { recursive: true, force: true });
   }

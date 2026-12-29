@@ -4,7 +4,7 @@ const EventEmitter = require('node:events');
 const { redactSecrets } = require('./utils');
 
 class Notifier extends EventEmitter {
-  constructor(config = {}, { fetchImpl = globalThis.fetch } = {}) {
+  constructor(config = {}, { fetchImpl = globalThis.fetch, timeoutMs = 15000 } = {}) {
     super();
     this.config = {
       local: true,
@@ -18,6 +18,7 @@ class Notifier extends EventEmitter {
       ...config
     };
     this.fetch = fetchImpl;
+    this.timeoutMs = timeoutMs;
     this.queue = [];
     this.digestBuffer = [];
     this.draining = false;
@@ -174,7 +175,8 @@ class Notifier extends EventEmitter {
     const res = await this.fetch(this.config.discordWebhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(this.timeoutMs)
     });
     if (!res.ok) throw new Error(`Discord HTTP ${res.status}`);
   }
@@ -182,7 +184,8 @@ class Notifier extends EventEmitter {
   async sendTelegram(job, isDrop) {
     const header = isDrop ? '📉 Baisse de prix Vinted' : (job.kind === 'digest' ? '📦 Digest Vinted Monitor' : `✨ Nouvelle annonce (${job.profileLabel})`);
     const bodyText = job.summary || `${job.title}\n${isDrop ? `Prix : ${job.oldPrice} € → ${job.price} €` : `Prix : ${job.price} €`}\nScore : ${job.score}/100\n${job.url}`;
-    const caption = `${header}\n${bodyText}`;
+    const rawCaption = `${header}\n${bodyText}`;
+    const caption = rawCaption.length > 1020 ? `${rawCaption.slice(0, 1019)}…` : rawCaption;
     const base = `https://api.telegram.org/bot${this.config.telegramBotToken}`;
 
     const endpoint = job.photo ? `${base}/sendPhoto` : `${base}/sendMessage`;
@@ -193,7 +196,8 @@ class Notifier extends EventEmitter {
     const res = await this.fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(this.timeoutMs)
     });
     if (!res.ok) throw new Error(`Telegram HTTP ${res.status}`);
   }

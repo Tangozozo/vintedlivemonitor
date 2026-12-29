@@ -24,7 +24,10 @@ function priceOf(item) {
 }
 
 function photoOf(item) {
-  return item?.photo?.url || item?.photos?.[0]?.url || item?.photoUrl || null;
+  const raw = item?.photo?.url || item?.photos?.[0]?.url || item?.photoUrl || null;
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return /^https?:\/\/\S+$/i.test(trimmed) ? trimmed : null;
 }
 
 function randomTriangular(min, max) {

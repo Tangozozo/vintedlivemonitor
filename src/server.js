@@ -41,18 +41,29 @@ function sendJson(res, status, value) {
 async function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = '';
+    let aborted = false;
     req.on('data', chunk => {
+      if (aborted) return;
       data += chunk;
-      if (data.length > 256000) reject(new Error('Corps de requête trop volumineux'));
+      if (data.length > 256000) {
+        aborted = true;
+        const err = new Error('Corps de requête trop volumineux');
+        err.status = 413;
+        req.destroy();
+        reject(err);
+      }
     });
     req.on('end', () => {
+      if (aborted) return;
       try {
         resolve(data ? JSON.parse(data) : {});
       } catch {
         reject(new Error('JSON invalide'));
       }
     });
-    req.on('error', reject);
+    req.on('error', err => {
+      if (!aborted) reject(err);
+    });
   });
 }
 
@@ -410,7 +421,7 @@ async function createApp(options = {}) {
 
   const server = http.createServer((req, res) => {
     handle(req, res).catch(err => {
-      sendJson(res, 500, { error: redactSecrets(err.message) });
+      sendJson(res, err.status || 500, { error: redactSecrets(err.message) });
     });
   });
 

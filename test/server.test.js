@@ -95,6 +95,19 @@ test('Serveur HTTP : CSRF, cycle de vie profils, ingestion, favoris, masquage se
       body: '{}'
     }).then(r => r.json());
     assert.ok(preview.total >= 1);
+
+    // 6. Phase 17 : payload > 256 Ko détruit proprement sans crash
+    const oversized = JSON.stringify({ item: { id: 'big', title: 'X'.repeat(270000), price: 10 } });
+    let rejectedOrReset = false;
+    try {
+      const r = await fetch(`${baseUrl}/api/ingest`, { method: 'POST', headers, body: oversized });
+      if (r.status === 413) rejectedOrReset = true;
+    } catch {
+      rejectedOrReset = true;
+    }
+    assert.equal(rejectedOrReset, true);
+    const stillAlive = await fetch(`${baseUrl}/health`).then(r => r.json());
+    assert.equal(stillAlive.ok, true);
   } finally {
     if (app) await app.close();
     await fsp.rm(dir, { recursive: true, force: true });

@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [1.1.2-wip — Phase 17] — 2026-12-29
+### Sécurité & Fiabilité
+- **Phase 17 (`AUD-05`, `AUD-06`, `AUD-07`)** :
+  - Timeouts réseau (`15000 ms` par défaut via `AbortSignal.timeout`) sur `VintedCatalogSource.fetchSearch` et `Notifier.sendDiscord` / `sendTelegram`.
+  - Troncature automatique de `caption` Telegram à `1020` caractères (limite API `1024`).
+  - Validation stricte `https?://` dans `photoOf()` (`src/utils.js`).
+  - Appel `req.destroy()` + statut `413` dans `readBody()` (`src/server.js`) dès que le corps dépasse `256 Ko`.
+  - Tests automatisés ajoutés (`19/19` tests verts).
+
 ## [1.1.1] — 2026-12-29
 ### Corrigé
 - **Série III — Phase 15 (`AUD-01`, `AUD-02`)** : `matchesTerm()` avec frontières de mots `\b` et exclusion des négations françaises (`non`, `jamais`, `pas`, `sans`, `ni`) pour ne plus rejeter les Gunpla `"jamais monté"` / `"non peint"`, et ne plus pénaliser Monster High `"avec sa tenue"` via `\bnue\b`.

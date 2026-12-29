@@ -87,12 +87,13 @@ class AntiBlockGuard {
 }
 
 class VintedCatalogSource {
-  constructor(root, { fetchImpl = globalThis.fetch, guard = new AntiBlockGuard() } = {}) {
+  constructor(root, { fetchImpl = globalThis.fetch, guard = new AntiBlockGuard(), timeoutMs = 15000 } = {}) {
     this.id = 'vinted-catalog';
     this.label = 'Catalogue public Vinted (lecture seule)';
     this.root = root;
     this.fetch = fetchImpl;
     this.guard = guard;
+    this.timeoutMs = timeoutMs;
     this.cookies = [];
   }
 
@@ -142,7 +143,11 @@ class VintedCatalogSource {
     url.searchParams.set('order', 'newest_first');
     url.searchParams.set('currency', 'EUR');
 
-    const response = await this.fetch(url.toString(), { headers: this.buildHeaders(), signal });
+    const effectiveSignal = signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(this.timeoutMs)])
+      : AbortSignal.timeout(this.timeoutMs);
+
+    const response = await this.fetch(url.toString(), { headers: this.buildHeaders(), signal: effectiveSignal });
     const rawText = await response.text();
     const check = this.guard.inspectResponse(response.status, rawText);
     if (check.blocked) {
