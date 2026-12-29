@@ -19,7 +19,7 @@
 | **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **5 / 5 Validées** |
 | **Série VIII — Refonte Visuelle Haut de Gamme** | `v1.3.0` | Audit visuel anti-slop, Design System Nightshade Vault, SVG vectoriels, dashboard centré annonces, responsive 4 tailles & motion | Phases 28 à 32 | **5 / 5 Validées** |
 | **Série IX — Fusion Nightshade Ultimate Ascended** | `v2.0.0` | Socle SQLite WAL (`node:sqlite`), `LocalVision` Sanctuaire, workflow 7 statuts, registre financier réel, `analyzeComparables`, santé radar, session `vinted-v4` & UI Nightshade Vault unifiée | Phase 33 | **1 / 1 Validée** |
-| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **4 / 7 Validées** |
+| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **5 / 7 Validées** |
 
 ---
 
@@ -481,8 +481,9 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
   2. Ajouter `DELETE /api/references/:id` (`Repository.deleteReference(id)`) et un bouton de suppression dans `#sanctuaryModal`.
   3. Ajouter un bouton **Recharger cookies** (`POST /api/sources/reload-cookies`) et afficher `cookiesLoaded` dans le panneau **État des sources**.
 - **Critères de réussite :** Suppression référence, timeline et rechargement cookies testés de bout en bout.
+- **Résultat observé :** Timeline `d.events` intégrée à `#detailModal`, `DELETE /api/references/:id` (`200`/`404`) + bouton `#sanctuaryModal`, bouton `Recharger cookies` + `cookiesLoaded` (`34/34` tests verts).
 - **Tests :** `node --test`.
-- **Statut :** `à faire`
+- **Statut :** `validé`
 
 ### Phase 39 — Préflight Windows `Node >= 22.5` & Migration V6 (`V2-10`, `V2-11`)
 - **Objectif :** Fiabiliser le contrôle de version Node sous Windows et permettre l'import d'anciennes bases `nightshade-v6.db`.

@@ -697,6 +697,13 @@ class Repository {
     return this.db.prepare('SELECT id FROM reference_items ORDER BY confirmed_count DESC,updated_at DESC').all().map(row => this.getReference(row.id));
   }
 
+  deleteReference(id) {
+    const row = this.db.prepare('SELECT id,side FROM reference_items WHERE id=?').get(Number(id));
+    if (!row) return null;
+    this.db.prepare('DELETE FROM reference_items WHERE id=?').run(Number(id));
+    return row;
+  }
+
   recordRadarScan(side, input) {
     const query = String(input.query || '').trim().slice(0, 500) || 'recherche inconnue';
     const success = Boolean(input.success);

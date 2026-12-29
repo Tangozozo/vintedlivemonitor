@@ -204,6 +204,7 @@ class VintedCatalogSource {
       id: this.id,
       label: this.label,
       sessionCookiesLoaded: this.cookies.length > 0,
+      cookiesLoaded: this.cookies.length,
       ...this.guard.snapshot()
     };
   }

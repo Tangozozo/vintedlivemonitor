@@ -103,6 +103,15 @@ test('Nightshade Ultimate : SQLite WAL, workflow, registre financier, comparable
     assert.equal(refs.length, 1);
     assert.ok(textSimilarity('P-Bandai MG Sazabi Ver.Ka neuf', 'Bandai MG Sazabi Ver.Ka') > 0.6);
 
+    // Phase 38 : suppression référence Sanctuaire (200 puis 404) & reload cookies
+    const delRef = await fetch(`${baseUrl}/api/references/${refs[0].id}`, { method: 'DELETE', headers }).then(r => r.json());
+    assert.equal(delRef.deleted, true);
+    const delMissing = await fetch(`${baseUrl}/api/references/999999`, { method: 'DELETE', headers });
+    assert.equal(delMissing.status, 404);
+    const reload = await fetch(`${baseUrl}/api/sources/reload-cookies`, { method: 'POST', headers, body: '{}' }).then(r => r.json());
+    assert.equal(typeof reload.loaded, 'number');
+    assert.equal(typeof st2.sources[0].cookiesLoaded, 'number');
+
     // 5. Santé radar & backup SQLite
     app.repository.recordRadarScan('gunpla', { query: 'gunpla', startedAt: Date.now() - 25, durationMs: 25, success: true, received: 10, accepted: 2 });
     const rel = await fetch(`${baseUrl}/api/reliability/gunpla`).then(r => r.json());

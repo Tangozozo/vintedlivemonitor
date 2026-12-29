@@ -470,6 +470,14 @@ async function createApp(options = {}) {
       return sendJson(res, 200, { deleted: true });
     }
 
+    if (req.method === 'DELETE' && parts[0] === 'api' && parts[1] === 'references' && parts[2]) {
+      const deleted = repository.deleteReference(parts[2]);
+      if (!deleted) return sendJson(res, 404, { error: 'Référence introuvable' });
+      recognizer.invalidateCache(deleted.side);
+      broadcast('state', fullState());
+      return sendJson(res, 200, { deleted: true });
+    }
+
     if (req.method === 'POST' && parts[0] === 'api' && parts[1] === 'items' && parts[2]) {
       const payload = await readBody(req);
       const profileId = payload.profileId;

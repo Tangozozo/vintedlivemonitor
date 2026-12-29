@@ -205,7 +205,7 @@ function renderCardHtml(item, compact = false, animate = false) {
 
 function renderOps() {
   $('#sourcesPanel').innerHTML = state.sources.map(s => `<div class="kv">
-    <span>${esc(s.label)}</span>
+    <span>${esc(s.label)}${typeof s.cookiesLoaded === 'number' ? ` (${s.cookiesLoaded} cookies)` : ''}</span>
     <b>${s.suspended ? `Suspendue (${esc(s.reason || 'limite')})` : esc(s.status || 'ok')}</b>
   </div>`).join('');
 
@@ -375,8 +375,11 @@ document.addEventListener('click', async e => {
       else if (action === 'backupDb') {
         const res = await api('/api/backup', { method: 'POST', body: '{}' });
         toast(`Sauvegarde SQLite créée (${res.file}).`);
-      }
-      else if (action === 'closeModals') closeModals();
+      } else if (action === 'reloadCookies') {
+        const res = await api('/api/sources/reload-cookies', { method: 'POST', body: '{}' });
+        toast(res.loaded ? `Session rechargée (${res.loaded} cookies).` : 'Aucun cookies.json détecté.');
+        await loadState();
+      } else if (action === 'closeModals') closeModals();
       else if (action === 'exportCsv') window.location.assign('/api/export.csv');
       else if (action === 'exportProfiles') window.location.assign('/api/profiles/export');
       else if (action === 'flushDigest') {
@@ -452,6 +455,17 @@ document.addEventListener('click', async e => {
       const [side, id] = activeDetailKey;
       const d = await api(`/api/listings/${encodeURIComponent(side)}/${encodeURIComponent(id)}/financial/${encodeURIComponent(delFinBtn.dataset.delFin)}/delete`, { method: 'POST', body: '{}' });
       renderDetailModal(d);
+      await loadState();
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  const delRefBtn = e.target.closest('[data-del-ref]');
+  if (delRefBtn) {
+    try {
+      await api(`/api/references/${encodeURIComponent(delRefBtn.dataset.delRef)}`, { method: 'DELETE' });
+      toast('Référence supprimée du Sanctuaire.');
+      await openSanctuaryModal($('#sanctuaryProfileFilter').value);
       await loadState();
     } catch (err) { toast(err.message); }
     return;
@@ -742,6 +756,9 @@ function renderDetailModal(d) {
         <button type="submit" class="goth-btn primary">Enregistrer</button>
       </form>
       <div class="hint">Historique prix : ${(d.prices || []).map(p => money(p.price)).join(' → ') || money(d.price)}</div>
+      <div class="stack-list">
+        ${(d.events || []).slice(0, 8).map(ev => `<div class="kv"><span>[${fmtTime(ev.createdAt)}] ${esc(ev.type)}</span><b>${esc(ev.payload?.to || ev.payload?.label || (ev.payload?.price ? money(ev.payload.price) : ''))}</b></div>`).join('')}
+      </div>
     </section>
 
     <section class="detail-section">
@@ -800,7 +817,7 @@ async function openSanctuaryModal(profileId = '') {
   const url = profileId ? `/api/references/${encodeURIComponent(profileId)}` : '/api/references';
   const refs = await fetch(url).then(r => r.json());
   $('#sanctuaryBody').innerHTML = refs.length
-    ? refs.map(r => `<article class="sanctuary-card"><header><strong>${esc(r.label)}</strong><span class="badge">${esc(r.side)} · ${r.confirmedCount}×</span></header><div class="hint">${esc((r.aliases || []).slice(0, 3).join(' · '))}</div></article>`).join('')
+    ? refs.map(r => `<article class="sanctuary-card"><header><strong>${esc(r.label)}</strong><div class="profile-actions"><span class="badge">${esc(r.side)} · ${r.confirmedCount}×</span><button type="button" class="goth-btn danger" data-del-ref="${r.id}">Supprimer</button></div></header><div class="hint">${esc((r.aliases || []).slice(0, 3).join(' · '))}</div></article>`).join('')
     : '<div class="empty">Aucune référence confirmée dans le Sanctuaire.</div>';
   if (!$('#sanctuaryModal').classList.contains('open')) openModal($('#sanctuaryModal'), sel);
 }
