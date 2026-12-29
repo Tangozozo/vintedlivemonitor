@@ -156,3 +156,32 @@ test('Phase 20 : accessibilité clavier (bouton import + focus trap + restaurati
   const css = await fsp.readFile(path.join(root, 'public', 'styles.css'), 'utf8');
   assert.ok(css.lastIndexOf('.is-hidden') > css.lastIndexOf('.goth-btn'), '.is-hidden doit primer sur .goth-btn');
 });
+
+test('Phase 21 : persistance theme et sourceMode dans ui-prefs.json après redémarrage (AUD-18)', async () => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'vm-prefs-'));
+  let app1;
+  let app2;
+  try {
+    app1 = await createApp({ dataDir: dir });
+    await new Promise(resolve => app1.server.listen(0, '127.0.0.1', resolve));
+    const base1 = `http://127.0.0.1:${app1.server.address().port}`;
+    const st1 = await fetch(`${base1}/api/state`).then(r => r.json());
+    const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': st1.csrfToken };
+
+    await fetch(`${base1}/api/theme`, { method: 'POST', headers, body: JSON.stringify({ theme: 'crypt-minimal' }) });
+    await fetch(`${base1}/api/source-mode`, { method: 'POST', headers, body: JSON.stringify({ mode: 'simulator' }) });
+    await app1.close();
+    app1 = null;
+
+    app2 = await createApp({ dataDir: dir });
+    await new Promise(resolve => app2.server.listen(0, '127.0.0.1', resolve));
+    const base2 = `http://127.0.0.1:${app2.server.address().port}`;
+    const st2 = await fetch(`${base2}/api/state`).then(r => r.json());
+    assert.equal(st2.theme, 'crypt-minimal');
+    assert.equal(st2.sourceMode, 'simulator');
+  } finally {
+    if (app1) await app1.close();
+    if (app2) await app2.close();
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});

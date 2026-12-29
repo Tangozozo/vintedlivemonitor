@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [1.3.1 — Phase 21] — 2026-12-29
+### Fluidité SSE, Persistance UI & Aperçu réaliste
+- **Phase 21 (`AUD-16`, `AUD-17`, `AUD-18`)** :
+  - Persistance de `theme` et `sourceMode` dans `data/ui-prefs.json` après redémarrage (`src/server.js`).
+  - `MonitorManager.previewProfile()` évalue désormais les annonces récentes en mémoire (`items` + `rejectedItems`) avant de compléter avec `SAMPLE_ITEMS` (`src/pipeline.js`).
+  - Protection anti-re-render destructif sur événements SSE `state`/`item` lorsqu'une modale ou un champ de saisie a le focus (`isUserBusy()` + `pendingRender` dans `public/app.js`).
+  - 2 nouveaux tests automatisés (`28/28` tests verts).
+
 ## [1.3.0] — 2026-12-29
 ### Refonte Visuelle Haut de Gamme « Nightshade Vault » (Série VIII — Phases 28 à 32)
 - **Design System & Audit** ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [DESIGN_AUDIT.md](DESIGN_AUDIT.md)) : couches tonales 60/30/10, typographie sans-serif + `tabular-nums`, signatures chromatiques par domaine (Gunpla `#38d9ff`, Monster High `#ff3b9a`, Lots `#f5b942`, Limités `#c084fc`), 3 thèmes cohérents.

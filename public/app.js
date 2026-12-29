@@ -18,6 +18,22 @@ let state = {
 let savedOnly = false;
 let loading = false;
 let lastModalTrigger = null;
+let pendingRender = false;
+
+function isUserBusy() {
+  if ($('.modal.open')) return true;
+  const active = document.activeElement;
+  return Boolean(active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName));
+}
+
+function updateTopCounters() {
+  const activeCount = state.profiles.filter(p => p.state?.status === 'running').length;
+  $('#liveGem').classList.toggle('on', activeCount > 0);
+  $('#topItems').textContent = state.items.length;
+  $('#topActive').textContent = activeCount;
+  $('#topLatency').textContent = `${state.metrics.latencyP95Ms || 0} ms`;
+  $('#topDedup').textContent = state.metrics.duplicatesAvoided || 0;
+}
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -310,6 +326,10 @@ function closeModals() {
     lastModalTrigger.focus();
   }
   lastModalTrigger = null;
+  if (pendingRender) {
+    pendingRender = false;
+    render();
+  }
 }
 
 async function loadState() {
@@ -596,7 +616,13 @@ const events = new EventSource('/api/stream');
 events.addEventListener('state', e => {
   try {
     state = JSON.parse(e.data);
-    render();
+    if (isUserBusy()) {
+      pendingRender = true;
+      updateTopCounters();
+    } else {
+      pendingRender = false;
+      render();
+    }
   } catch {
     loadState();
   }
@@ -607,7 +633,13 @@ events.addEventListener('item', e => {
     if (!state.items.some(it => it.profileId === item.profileId && it.id === item.id)) {
       state.items.unshift(item);
       if (state.items.length > 600) state.items.pop();
-      render();
+      if (isUserBusy()) {
+        pendingRender = true;
+        updateTopCounters();
+      } else {
+        pendingRender = false;
+        render();
+      }
     }
   } catch {
     loadState();

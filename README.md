@@ -2,13 +2,13 @@
 
 <img src="docs/assets/banner.svg" alt="Vinted Monitor — Nightshade Edition" width="100%" />
 
-# Vinted Monitor — Nightshade Vault (`v1.3.0`)
+# Vinted Monitor — Nightshade Vault (`v1.3.1`)
 
 **Moniteur local d’annonces Vinted, rapide, fiable et autonome en suivi de qualité — Node.js `>= 20` pur, zéro dépendance npm externe.**
 
 [![CI](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml)
 ![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D%2020%20(zero--dep)-339933)
-![Tests 26/26](https://img.shields.io/badge/Tests-26%2F26%20passing-brightgreen)
+![Tests 28/28](https://img.shields.io/badge/Tests-28%2F28%20passing-brightgreen)
 ![Throughput](https://img.shields.io/badge/Throughput-26%2C5k%2Fs%20(10k%20sim)-ff2d99)
 ![Latency p95](https://img.shields.io/badge/Latency%20p95-26%20ms%20(500%20sim)-ff2d99)
 ![Read-Only](https://img.shields.io/badge/Vinted-Read--Only%20%7C%20No%20Bypass-ff2d99)

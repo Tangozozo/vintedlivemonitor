@@ -107,13 +107,21 @@ async function createApp(options = {}) {
     { fetchImpl: options.notifyFetchImpl || options.fetchImpl }
   );
 
+  const savedUiPrefs = await store.read('ui-prefs', {});
+  if (['nightshade-y2k', 'crypt-minimal', 'high-contrast'].includes(savedUiPrefs.theme)) {
+    appConfig.theme = savedUiPrefs.theme;
+  }
+  const initialSourceMode = ['vinted', 'simulator'].includes(savedUiPrefs.sourceMode)
+    ? savedUiPrefs.sourceMode
+    : (appConfig.sourceMode || 'vinted');
+
   const manager = new MonitorManager({
     store,
     sources: { vinted: vintedSource, local: localSource, simulator: simulatorSource },
     notifier,
     metrics,
     comparables: appConfig.comparables || {},
-    sourceMode: appConfig.sourceMode || 'vinted'
+    sourceMode: initialSourceMode
   });
   await manager.init();
 
@@ -263,6 +271,7 @@ async function createApp(options = {}) {
       const payload = await readBody(req);
       if (['vinted', 'simulator'].includes(payload.mode)) {
         manager.sourceMode = payload.mode;
+        await store.write('ui-prefs', { theme: appConfig.theme || 'nightshade-y2k', sourceMode: manager.sourceMode });
         manager.logActivity('source', `Source active basculée sur : ${payload.mode}`);
         broadcast('state', fullState());
       }
@@ -273,6 +282,7 @@ async function createApp(options = {}) {
       const payload = await readBody(req);
       if (['nightshade-y2k', 'crypt-minimal', 'high-contrast'].includes(payload.theme)) {
         appConfig.theme = payload.theme;
+        await store.write('ui-prefs', { theme: appConfig.theme, sourceMode: manager.sourceMode });
         broadcast('state', fullState());
       }
       return sendJson(res, 200, { theme: appConfig.theme });

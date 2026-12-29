@@ -384,3 +384,42 @@ test('Phase 18 : concurrence enqueueBatch, purge prices (max 20000) et nettoyage
     await fsp.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('Phase 21 : previewProfile évalue aussi les annonces récentes en mémoire (items + rejectedItems) (AUD-17)', async () => {
+  const dir = await makeTempDir();
+  try {
+    const store = new JsonStore(dir);
+    await store.init();
+    const metrics = new MetricsCollector(store);
+    await metrics.init();
+
+    const manager = new MonitorManager({
+      store,
+      sources: { vinted: new SimulatorSource(), local: new LocalFeedSource(), simulator: new SimulatorSource() },
+      notifier: new Notifier({ local: false }),
+      metrics,
+      sourceMode: 'simulator'
+    });
+    await manager.init();
+
+    await manager.ingestLocal([{
+      id: 'mem-custom-1',
+      title: 'Veste cuir Schott Vintage taille L',
+      price: { amount: '110' },
+      brand_title: 'Schott',
+      country_title: 'France'
+    }], 'gunpla'); // rejeté par gunpla mais conservé dans rejectedItems
+
+    const custom = manager.createCustomProfile({
+      label: 'Schott Custom',
+      type: 'custom',
+      keywords: ['veste cuir'],
+      minScore: 20
+    });
+
+    const pv = await manager.previewProfile(custom.id);
+    assert.ok(pv.samples.some(s => s.id === 'mem-custom-1' && s.status !== 'rejected'), 'previewProfile doit évaluer mem-custom-1 depuis la mémoire');
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});

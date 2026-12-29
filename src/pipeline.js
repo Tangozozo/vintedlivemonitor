@@ -511,8 +511,20 @@ class MonitorManager extends EventEmitter {
     if (!profile) return null;
     let pool = Array.isArray(sampleItems) ? sampleItems : null;
     if (!pool) {
+      const byId = new Map();
+      for (const it of this.items.slice(0, 20)) {
+        if (it?.id && !byId.has(it.id)) byId.set(it.id, it);
+      }
+      for (const rej of this.rejectedItems.slice(0, 20)) {
+        const raw = rej?.raw || rej;
+        if (raw?.id && !byId.has(String(raw.id))) byId.set(String(raw.id), raw);
+      }
       const sim = this.sources.simulator;
-      pool = sim ? await sim.fetchSearch('') : [];
+      const fallback = sim ? await sim.fetchSearch('') : [];
+      for (const raw of fallback) {
+        if (raw?.id && !byId.has(String(raw.id))) byId.set(String(raw.id), raw);
+      }
+      pool = [...byId.values()].slice(0, 40);
     }
     const results = pool.map(raw => classifyItem(raw, profile, this.comparables));
     return {
