@@ -108,7 +108,7 @@ function renderProfiles() {
         <span>Cycle #${st.cycle || 0} · Reçues: ${st.received || 0} · Retenues: ${st.accepted || 0}</span>
         <span>Dernier passage : ${fmtTime(st.lastScanAt)}</span>
         <span>Prochain passage : <b data-countdown="${esc(p.id)}">${st.status === 'running' ? fmtCountdown(st.nextScanAt) : '—'}</b></span>
-        ${st.lastError ? `<span style="color:var(--bad)">${esc(st.lastError)}</span>` : ''}
+        ${st.lastError ? `<span class="err-text">${esc(st.lastError)}</span>` : ''}
       </div>
       <div class="profile-actions">
         ${st.status !== 'running' ? `<button class="goth-btn primary" data-prof-action="start" data-id="${esc(p.id)}">Démarrer</button>` : ''}
@@ -184,7 +184,7 @@ function renderOps() {
   `;
 
   $('#rejectedPanel').innerHTML = (state.rejectedItems || []).slice(0, 12).map(r => `
-    <div class="activity-item" style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+    <div class="activity-item rej-row">
       <div><b>${esc(r.title)}</b> (${money(r.price)})<br><span class="hint">${esc(r.profileLabel)} · ${esc(r.rejectedReason)}</span></div>
       <button class="goth-btn" data-rescue-id="${esc(r.id)}" data-prof="${esc(r.profileId)}">Repêcher</button>
     </div>
@@ -261,7 +261,7 @@ function openProfileModal(profile = null) {
   $('#pfSearches').value = (profile?.searches || []).join('\n');
   $('#pfKeywords').value = (profile?.keywords || []).join(', ');
   $('#pfExclude').value = (profile?.excludeKeywords || []).join(', ');
-  $('#pfDeleteBtn').style.display = profile && !profile.builtin ? 'inline-flex' : 'none';
+  $('#pfDeleteBtn').classList.toggle('is-hidden', !(profile && !profile.builtin));
   $('#profileModal').classList.add('open');
   $('#pfLabel').focus();
 }

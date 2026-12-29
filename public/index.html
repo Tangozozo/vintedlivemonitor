@@ -64,7 +64,7 @@
           <h2 id="profilesTitle" class="orn-title">Profils de chasse simultanés</h2>
           <div class="profile-actions">
             <button class="goth-btn" data-action="exportProfiles">Exporter profils</button>
-            <label class="goth-btn" style="cursor:pointer">Importer profils<input id="importProfilesInput" type="file" accept="application/json" style="display:none"></label>
+            <label class="goth-btn pointer">Importer profils<input id="importProfilesInput" type="file" accept="application/json" class="sr-only"></label>
             <button class="goth-btn primary" data-action="openProfileModal">＋ Nouveau profil</button>
           </div>
         </div>
@@ -175,7 +175,7 @@
       <div class="field span2"><label for="pfKeywords">Mots-clés inclus (virgules)</label><input id="pfKeywords"></div>
       <div class="field span2"><label for="pfExclude">Mots-clés exclus (virgules)</label><input id="pfExclude"></div>
       <div class="modal-actions span2">
-        <button type="button" class="goth-btn danger" id="pfDeleteBtn" style="display:none">Supprimer</button>
+        <button type="button" class="goth-btn danger is-hidden" id="pfDeleteBtn">Supprimer</button>
         <button type="button" class="goth-btn" data-action="closeModals">Annuler</button>
         <button type="submit" class="goth-btn primary">Enregistrer</button>
       </div>

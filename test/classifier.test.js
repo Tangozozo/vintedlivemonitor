@@ -172,3 +172,35 @@ test('Vendeurs bloqués et prix max incluant frais acheteur sont appliqués', ()
   assert.equal(overBudget.accepted, false);
   assert.match(overBudget.rejectedReason, /frais acheteur/i);
 });
+
+test('Négations françaises Gunpla et frontières de mots Monster High (AUD-01, AUD-02)', () => {
+  const gunplaUnbuilt = classifyItem({
+    id: '14',
+    title: 'Bandai MG Sazabi neuf jamais monté, non peint',
+    description: 'Boîte complète, jamais assemblé.',
+    price: { amount: '80' },
+    status: 'Neuf avec étiquette',
+    photo: { url: 'https://example.test/14.jpg' }
+  }, profiles.gunpla);
+  assert.equal(gunplaUnbuilt.accepted, true);
+  assert.equal(gunplaUnbuilt.status, 'match');
+  assert.equal(gunplaUnbuilt.attributes.built, false);
+  assert.equal(gunplaUnbuilt.attributes.painted, false);
+
+  const mhOutfit = classifyItem({
+    id: '15',
+    title: 'Monster High Draculaura G1 complète avec sa tenue',
+    description: 'Poupée continue avec chaussures.',
+    price: { amount: '55' },
+    photo: { url: 'https://example.test/15.jpg' }
+  }, profiles['monster-high']);
+  assert.equal(mhOutfit.accepted, true);
+  assert.equal(mhOutfit.attributes.defect, null);
+
+  const mhNude = classifyItem({
+    id: '16',
+    title: 'Monster High Draculaura G1 nue sans vêtement',
+    price: { amount: '25' }
+  }, profiles['monster-high']);
+  assert.equal(mhNude.attributes.defect, 'nue');
+});

@@ -100,3 +100,11 @@ test('Serveur HTTP : CSRF, cycle de vie profils, ingestion, favoris, masquage se
     await fsp.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('Conformité stricte CSP style-src self : aucun style= inline dans public/index.html et public/app.js (AUD-03)', async () => {
+  const root = path.join(__dirname, '..');
+  const html = await fsp.readFile(path.join(root, 'public', 'index.html'), 'utf8');
+  const js = await fsp.readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.equal(/style\s*=/.test(html), false, 'public/index.html contient un style= inline');
+  assert.equal(/style\s*=|\.style\./.test(js), false, 'public/app.js contient un style inline');
+});

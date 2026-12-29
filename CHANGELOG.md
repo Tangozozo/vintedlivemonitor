@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [1.1.1] — 2026-12-29
+### Corrigé
+- **Série III — Phase 15 (`AUD-01`, `AUD-02`)** : `matchesTerm()` avec frontières de mots `\b` et exclusion des négations françaises (`non`, `jamais`, `pas`, `sans`, `ni`) pour ne plus rejeter les Gunpla `"jamais monté"` / `"non peint"`, et ne plus pénaliser Monster High `"avec sa tenue"` via `\bnue\b`.
+- **Série III — Phase 16 (`AUD-03`)** : Suppression de tous les `style="..."` inline dans `public/index.html` et `public/app.js` (remplacés par des classes CSS dans `public/styles.css`) pour conformité stricte avec `Content-Security-Policy: style-src 'self'`.
+- **Tests (`AUD-04`)** : Ajout de 2 suites de non-régression (`18/18` tests verts).
+
 ## [1.1.0] — 2026-12-29
 ### Ajouté
 - Documentation technique complète dans `docs/` (`ARCHITECTURE.md`, `API_REFERENCE.md`, `SCORING_AND_DATA_MODEL.md`, `SECURITY_AND_COMPLIANCE.md`, `BENCHMARKS_AND_QUALITY.md`, `OPERATIONS_WINDOWS.md`) avec diagrammes Mermaid (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `erDiagram`, `xychart-beta`).

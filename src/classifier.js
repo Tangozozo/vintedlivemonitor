@@ -56,6 +56,20 @@ const LIMITED_KEYWORDS = [
   'limited', 'edition limitee', 'édition limitée', 'numerotee', 'numérotée', 'exclusive', 'collector'
 ];
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchesTerm(text, term, { allowNegation = true } = {}) {
+  const normTerm = normalize(term);
+  if (!normTerm) return false;
+  const escaped = escapeRegex(normTerm);
+  const pattern = allowNegation
+    ? `(?<!\\b(?:non|jamais|pas|sans|ni|not|never)\\s+)\\b${escaped}\\b`
+    : `\\b${escaped}\\b`;
+  return new RegExp(pattern).test(text);
+}
+
 function normalizeListing(raw, sourceId = 'vinted') {
   const id = String(raw?.id ?? raw?.item_id ?? '').trim();
   const title = String(raw?.title || '').trim();
@@ -100,7 +114,7 @@ function checkCommonFilters(item, profile) {
       return { pass: false, reason: `Vendeur bloqué (${item.seller})` };
     }
   }
-  const excluded = (profile.excludeKeywords || []).find(word => text.includes(normalize(word)));
+  const excluded = (profile.excludeKeywords || []).find(word => matchesTerm(text, word));
   if (excluded) {
     return { pass: false, reason: `Mot-clé exclu (${excluded})` };
   }
@@ -152,10 +166,10 @@ function classifyGunpla(item, text) {
   const isPBandai = ['p-bandai', 'pbandai', 'premium bandai'].some(w => text.includes(w));
   const isRare = GUNPLA_RARE.some(w => text.includes(normalize(w)));
   const sealed = ['scelle', 'scellé', 'sous blister', 'misb', 'neuf en boite', 'jamais ouverte'].some(w => text.includes(normalize(w)));
-  const built = ['monte', 'monté', 'assemble', 'assemblé', 'built'].some(w => text.includes(normalize(w)));
-  const painted = ['peint', 'painted'].some(w => text.includes(normalize(w)));
-  const customized = ['custom', 'customise', 'kitbash'].some(w => text.includes(normalize(w)));
-  const rejectedBy = GUNPLA_REJECTED.find(w => text.includes(normalize(w))) || null;
+  const built = ['monte', 'monté', 'montee', 'montés', 'montees', 'assemble', 'assemblé', 'built'].some(w => matchesTerm(text, w));
+  const painted = ['peint', 'peinte', 'painted'].some(w => matchesTerm(text, w));
+  const customized = ['custom', 'customise', 'kitbash'].some(w => matchesTerm(text, w));
+  const rejectedBy = GUNPLA_REJECTED.find(w => matchesTerm(text, w)) || null;
   const relevant = ['bandai', 'gunpla', 'gundam'].some(w => text.includes(w));
 
   const breakdown = [];
@@ -195,7 +209,7 @@ function classifyMonsterHigh(item, text) {
         : null;
   const boxed = ['nrfb', 'never removed from box', 'en boite', 'en boîte', 'sous blister', 'scelle', 'scellé'].some(w => text.includes(normalize(w)));
   const complete = ['complete', 'complet', 'avec accessoires', 'chaussures incluses', 'tenue'].some(w => text.includes(normalize(w)));
-  const defect = MH_DEFECTS.find(w => text.includes(normalize(w))) || null;
+  const defect = MH_DEFECTS.find(w => matchesTerm(text, w, { allowNegation: false })) || null;
   const relevant = text.includes('monster high') || Boolean(character);
 
   const breakdown = [];
