@@ -1,7 +1,12 @@
 # CHANGELOG
 
-## [1.1.2-wip — Phase 17] — 2026-12-29
+## [1.1.2-wip — Phase 17 & 18] — 2026-12-29
 ### Sécurité & Fiabilité
+- **Phase 18 (`AUD-08`, `AUD-09`, `AUD-10`)** :
+  - Sérialisation exacte des lots concurrents dans `MonitorManager.processQueue()` via promesse partagée `drainPromise`.
+  - Purge automatique de `this.prices` synchronisée sur `seen` (max `20 000` clés) lors de `persist()`.
+  - Nettoyage automatique des fichiers `*.tmp` orphelins dans `JsonStore.init()`.
+  - Tests automatisés ajoutés (`20/20` tests verts).
 - **Phase 17 (`AUD-05`, `AUD-06`, `AUD-07`)** :
   - Timeouts réseau (`15000 ms` par défaut via `AbortSignal.timeout`) sur `VintedCatalogSource.fetchSearch` et `Notifier.sendDiscord` / `sendTelegram`.
   - Troncature automatique de `caption` Telegram à `1020` caractères (limite API `1024`).

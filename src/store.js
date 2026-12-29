@@ -17,6 +17,16 @@ class JsonStore {
 
   async init() {
     await fsp.mkdir(this.root, { recursive: true });
+    try {
+      const entries = await fsp.readdir(this.root, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.isFile() && entry.name.endsWith('.tmp')) {
+          await fsp.unlink(path.join(this.root, entry.name)).catch(() => {});
+        }
+      }
+    } catch {
+      // Ignore directory read errors during init
+    }
   }
 
   async read(name, fallback) {

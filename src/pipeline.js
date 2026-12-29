@@ -36,7 +36,7 @@ class MonitorManager extends EventEmitter {
     this.favorites = new Set();
     this.activity = [];
     this.queue = [];
-    this.processing = false;
+    this.drainPromise = null;
   }
 
   async init() {
@@ -79,12 +79,20 @@ class MonitorManager extends EventEmitter {
   }
 
   async persist() {
+    const boundedSeen = [...this.seen].slice(-20000);
+    this.seen = new Set(boundedSeen);
+    const prunedPrices = {};
+    for (const key of boundedSeen) {
+      if (Object.hasOwn(this.prices, key)) prunedPrices[key] = this.prices[key];
+    }
+    this.prices = prunedPrices;
+
     await this.store.write('monitor-state', {
       profiles: [...this.profiles.values()],
       profileStates: Object.fromEntries(this.profileStates),
       items: this.items.slice(0, 600),
       rejectedItems: this.rejectedItems.slice(0, 100),
-      seen: [...this.seen].slice(-20000),
+      seen: boundedSeen,
       prices: this.prices,
       favorites: [...this.favorites],
       activity: this.activity.slice(0, 100)
@@ -231,19 +239,21 @@ class MonitorManager extends EventEmitter {
     return { ingested: list.length, profiles: targets.length };
   }
 
-  async processQueue() {
-    if (this.processing) return;
-    this.processing = true;
-    try {
-      while (this.queue.length) {
-        const job = this.queue.shift();
-        const lagMs = Math.max(0, Date.now() - job.enqueuedAt);
-        this.metrics?.recordQueueLag(lagMs);
-        await this.processSingleItem(job.raw, job.profile, job.sourceId);
+  processQueue() {
+    if (this.drainPromise) return this.drainPromise;
+    this.drainPromise = (async () => {
+      try {
+        while (this.queue.length) {
+          const job = this.queue.shift();
+          const lagMs = Math.max(0, Date.now() - job.enqueuedAt);
+          this.metrics?.recordQueueLag(lagMs);
+          await this.processSingleItem(job.raw, job.profile, job.sourceId);
+        }
+      } finally {
+        this.drainPromise = null;
       }
-    } finally {
-      this.processing = false;
-    }
+    })();
+    return this.drainPromise;
   }
 
   async processSingleItem(raw, profile, sourceId) {

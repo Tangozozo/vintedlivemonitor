@@ -324,3 +324,63 @@ test('Phase 17 : timeouts fetch, troncature caption Telegram (<= 1020) et valida
     await fsp.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('Phase 18 : concurrence enqueueBatch, purge prices (max 20000) et nettoyage .tmp orphelins', async () => {
+  const dir = await makeTempDir();
+  try {
+    // 1. Nettoyage .tmp orphelins à l'init (conserve les .json)
+    await fsp.writeFile(path.join(dir, 'orphan.999.tmp'), '{}', 'utf8');
+    await fsp.writeFile(path.join(dir, 'keep.json'), '{"ok":true}', 'utf8');
+
+    const store = new JsonStore(dir);
+    await store.init();
+    const remaining = await fsp.readdir(dir);
+    assert.equal(remaining.includes('orphan.999.tmp'), false);
+    assert.equal(remaining.includes('keep.json'), true);
+
+    // 2. Concurrence enqueueBatch : les deux appelants attendent le drain complet
+    const metrics = new MetricsCollector(store);
+    await metrics.init();
+    const manager = new MonitorManager({
+      store,
+      sources: { vinted: new SimulatorSource(), local: new LocalFeedSource(), simulator: new SimulatorSource() },
+      notifier: new Notifier({ local: false }),
+      metrics,
+      sourceMode: 'simulator'
+    });
+    await manager.init();
+
+    const gunpla = manager.profiles.get('gunpla');
+    const batchA = Array.from({ length: 15 }, (_, i) => ({
+      id: `ca-${i}`,
+      title: `Bandai MG Gundam A${i} neuf scellé`,
+      price: { amount: '50' }
+    }));
+    const batchB = Array.from({ length: 15 }, (_, i) => ({
+      id: `cb-${i}`,
+      title: `Bandai RG Gundam B${i} neuf scellé`,
+      price: { amount: '45' }
+    }));
+
+    await Promise.all([
+      manager.enqueueBatch(batchA, gunpla, 'simulator'),
+      manager.enqueueBatch(batchB, gunpla, 'simulator')
+    ]);
+    assert.equal(manager.queue.length, 0);
+    assert.equal(manager.items.length, 30);
+
+    // 3. Purge de prices synchronisée sur seen (max 20000)
+    for (let i = 0; i < 20050; i++) {
+      const k = `gunpla:old-${i}`;
+      manager.seen.add(k);
+      manager.prices[k] = 10 + (i % 50);
+    }
+    await manager.persist();
+    assert.equal(manager.seen.size, 20000);
+    assert.equal(Object.keys(manager.prices).length, 20000);
+    const saved = await store.read('monitor-state', {});
+    assert.equal(Object.keys(saved.prices).length, 20000);
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
