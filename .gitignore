@@ -3,6 +3,7 @@ backups/
 node_modules/
 config.json
 cookies.json
+cookies/
 .env
 .env.*
 *.tmp
