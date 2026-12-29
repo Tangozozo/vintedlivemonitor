@@ -28,13 +28,18 @@ set PORT=3005 && node src\server.js
 
 ---
 
-## 3. Sauvegarde & Restauration (`scripts/backup.js`)
+## 3. Sauvegarde, Rotation & Sécurité NTFS (`scripts/backup.js`)
 
-Le script [scripts/backup.js](../scripts/backup.js) sauvegarde `config.json` (s'il existe) et tous les fichiers `data/*.json` dans un dossier horodaté `backups/backup-<ISO>/`.
+Le script [scripts/backup.js](../scripts/backup.js) sauvegarde `config.json` (s'il existe) et tous les fichiers `data/*.json` dans un dossier horodaté `backups/backup-<ISO>/`, puis applique une rotation automatique (conserve les **10 dernières sauvegardes** par défaut, configurable via `--keep N`).
+
+> **Note sécurité Windows NTFS :** le mode POSIX `0o600` utilisé par `JsonStore` est ignoré par Windows NTFS. Les fichiers `data/notifications-config.json` et `cookies.json` héritent des droits ACL de votre dossier utilisateur : utilisez un compte Windows protégé par mot de passe (et BitLocker/EFS sur poste partagé).
 
 ```bat
-:: Créer une sauvegarde horodatée
+:: Créer une sauvegarde horodatée (rotation auto à 10 archives max)
 node scripts\backup.js backup
+
+:: Conserver uniquement les 5 dernières sauvegardes
+node scripts\backup.js backup --keep 5
 
 :: Restaurer la sauvegarde la plus récente
 node scripts\backup.js restore

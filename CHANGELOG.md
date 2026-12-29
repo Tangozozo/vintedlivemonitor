@@ -1,7 +1,12 @@
 # CHANGELOG
 
-## [1.1.2-wip — Phase 17 & 18] — 2026-12-29
-### Sécurité & Fiabilité
+## [1.1.2] — 2026-12-29
+### Sécurité, Fiabilité & Windows
+- **Phase 19 (`AUD-11`, `AUD-12`, `AUD-13`)** :
+  - `START-WINDOWS.bat` attend que `http://127.0.0.1:3002/health` réponde avant d'ouvrir le navigateur.
+  - Rotation automatique des sauvegardes dans `scripts/backup.js` (conserve les `10` dernières archives par défaut, option `--keep N`).
+  - Documentation des limites POSIX `0o600` sous Windows NTFS dans `docs/SECURITY_AND_COMPLIANCE.md` et `docs/OPERATIONS_WINDOWS.md`.
+  - Tests automatisés ajoutés (`21/21` tests verts).
 - **Phase 18 (`AUD-08`, `AUD-09`, `AUD-10`)** :
   - Sérialisation exacte des lots concurrents dans `MonitorManager.processQueue()` via promesse partagée `drainPromise`.
   - Purge automatique de `this.prices` synchronisée sur `seen` (max `20 000` clés) lors de `persist()`.

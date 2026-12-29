@@ -17,6 +17,6 @@ if errorlevel 1 (
 )
 
 echo Demarrage de Vinted Monitor Nightshade sur http://127.0.0.1:3002 ...
-start "" http://127.0.0.1:3002
+start /b "" node -e "const { spawn } = require('node:child_process'); (async () => { for (let i = 0; i < 60; i++) { try { const r = await fetch('http://127.0.0.1:3002/health'); if (r.ok) { spawn('cmd', ['/c', 'start', '', 'http://127.0.0.1:3002'], { stdio: 'ignore', detached: true }).unref(); break; } } catch {} await new Promise(r => setTimeout(r, 250)); } })();"
 node src\server.js
 pause

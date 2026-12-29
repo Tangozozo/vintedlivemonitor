@@ -1,7 +1,7 @@
 # ROADMAP — Vinted Monitor (Nightshade Edition)
 
 **Dossier projet :** `c:\Users\lovej\Documents\Moniteur vinted`  
-**Version actuelle :** `v1.1.1` · **Runtime :** Node.js >= 20 pur (zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
+**Version actuelle :** `v1.1.2` · **Runtime :** Node.js >= 20 pur (zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
 **Périmètre strict :** Lecture seule vis-à-vis de Vinted, aucun contournement anti-bot/CAPTCHA, aucun achat/message/offre automatique.
 
 ---
@@ -13,7 +13,7 @@
 | **Série I — Socle & Produit** | `v1.0.0` | Inventaire, architecture, profils, pipeline, scoring, notifications, UI Nightshade, Windows, auto-audit | Phases 0 à 10 | **11 / 11 Terminées** |
 | **Série II — Veille & Innovation** | `v1.1.0` | Veille concurrentielle, backlog Gunpla/MH, aperçu, rejets repêchables, multi-baisses, digest, latences par étape | Phases 11 à 14 | **4 / 4 Terminées** |
 | **Série III — Correctifs Critiques P0** | `v1.1.1` | Conformité CSP `style-src 'self'` (zéro `style=` inline) + regex Gunpla/MH avec négations françaises | Phases 15 à 16 | **2 / 2 Terminées** |
-| **Série IV — Fiabilité, Réseau & Windows** | `v1.1.2` | Timeouts `fetch`, Telegram 1024 car., validation `photo`, `req.destroy()`, concurrence `processQueue`, purge `prices`, `.tmp`, `START-WINDOWS.bat`, rotation backups | Phases 17 à 19 | **2 / 3 Terminées** |
+| **Série IV — Fiabilité, Réseau & Windows** | `v1.1.2` | Timeouts `fetch`, Telegram 1024 car., validation `photo`, `req.destroy()`, concurrence `processQueue`, purge `prices`, `.tmp`, `START-WINDOWS.bat`, rotation backups | Phases 17 à 19 | **3 / 3 Terminées** |
 | **Série V — Accessibilité WCAG 2.2 & UX** | `v1.2.0` | Import clavier, focus trap modales, SSE sans double fetch, persistance `theme`/`sourceMode`, `previewProfile` enrichi | Phases 20 à 21 | **0 / 2 À faire** |
 | **Série VI — Intelligence Métier** | `v1.3.0` | Dictionnaire synonymes par profil, export comparables depuis favoris, connecteur exemple `/api/ingest` | Phase 22 | **0 / 1 Planifiée** |
 
@@ -147,7 +147,8 @@ Chaque critique identifiée lors de l'auto-audit multi-personas est rattachée �
 - **Fichiers concernés** : `START-WINDOWS.bat`, `scripts/backup.js`, `docs/SECURITY_AND_COMPLIANCE.md`, `docs/OPERATIONS_WINDOWS.md`.
 - **Dépendances** : Phase 18.
 - **Critères de réussite** : Ouverture navigateur sans `ERR_CONNECTION_REFUSED`, rotation vérifiée à 10 archives max.
-- **Statut** : `À faire`
+- **Résultats obtenus** : `START-WINDOWS.bat` sonde `/health` avant d'ouvrir le navigateur ; `rotateBackups(keep=10)` avec `--keep N` ; limite NTFS `0o600` documentée ; 21/21 tests verts.
+- **Statut** : `Terminée`
 
 ---
 

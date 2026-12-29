@@ -7,6 +7,7 @@ const path = require('node:path');
 const os = require('node:os');
 
 const { createApp } = require('../src/server');
+const { rotateBackups } = require('../scripts/backup');
 
 test('Serveur HTTP : CSRF, cycle de vie profils, ingestion, favoris, masquage secrets et export CSV', async () => {
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'vm-srv-'));
@@ -120,4 +121,27 @@ test('Conformité stricte CSP style-src self : aucun style= inline dans public/i
   const js = await fsp.readFile(path.join(root, 'public', 'app.js'), 'utf8');
   assert.equal(/style\s*=/.test(html), false, 'public/index.html contient un style= inline');
   assert.equal(/style\s*=|\.style\./.test(js), false, 'public/app.js contient un style inline');
+});
+
+test('Phase 19 : rotation des sauvegardes (--keep N) et attente /health dans START-WINDOWS.bat (AUD-11, AUD-12)', async () => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'vm-bkp-'));
+  try {
+    for (let i = 1; i <= 5; i++) {
+      await fsp.mkdir(path.join(dir, `backup-2026-12-2${i}T00-00-00-000Z`));
+    }
+    const res = await rotateBackups(dir, 3);
+    assert.equal(res.kept, 3);
+    assert.equal(res.removed, 2);
+    const remaining = (await fsp.readdir(dir)).sort();
+    assert.deepEqual(remaining, [
+      'backup-2026-12-23T00-00-00-000Z',
+      'backup-2026-12-24T00-00-00-000Z',
+      'backup-2026-12-25T00-00-00-000Z'
+    ]);
+
+    const bat = await fsp.readFile(path.join(__dirname, '..', 'START-WINDOWS.bat'), 'utf8');
+    assert.ok(bat.includes('/health'), 'START-WINDOWS.bat doit attendre /health avant d ouvrir le navigateur');
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
 });

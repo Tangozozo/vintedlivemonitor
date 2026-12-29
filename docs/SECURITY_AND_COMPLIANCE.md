@@ -15,7 +15,7 @@
 | **Protection CSRF** | Jeton éphémère 48 caractères hexadécimaux (`crypto.randomBytes(24).toString('hex')`) exigé dans `X-CSRF-Token` + vérification stricte de `Origin` sur `POST` et `DELETE`. |
 | **Politique CSP & Anti-Clickjacking** | `script-src 'self'`, `style-src 'self'`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`. |
 | **Zéro exécution shell depuis les données** | Aucun `exec`/`spawn` n'est appelé avec les titres, descriptions ou URLs des annonces (contrairement aux anciennes versions v3). |
-| **Permissions & Atomicity** | `JsonStore` écrit les fichiers `.json` en mode `0o600` via fichier temporaire + `rename`. |
+| **Permissions & Atomicity** | `JsonStore` écrit les fichiers `.json` en mode `0o600` via fichier temporaire + `rename`. Sous Windows NTFS, `0o600` est ignoré par l'OS : utiliser une session Windows dédiée et/ou BitLocker/EFS pour protéger `data/notifications-config.json` et `cookies.json`. |
 | **Hygiène Git** | `.gitignore` exclut `data/`, `backups/`, `config.json`, `cookies.json`, `.env`, `.env.*`, `*.tmp`, `*.log`. |
 
 ---
