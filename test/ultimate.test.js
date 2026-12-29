@@ -10,6 +10,7 @@ const { Repository } = require('../src/database');
 const { LocalVision, textSimilarity } = require('../src/localVision');
 const { analyzeComparables } = require('../src/valuation');
 const { createApp } = require('../src/server');
+const { migrateV6 } = require('../scripts/migrate-v6');
 
 test('Nightshade Ultimate : SQLite WAL, workflow, registre financier, comparables, Sanctuaire et santé radar', async () => {
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'vm-ult-'));
@@ -223,6 +224,30 @@ test('Phase 36 : statuts HTTP 400/404 métier et resynchronisation SQLite ↔ m�
   } finally {
     if (app1) await app1.close();
     if (app2) await app2.close();
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('Phase 39 : migration V6 lecture seule avec SHA-256 et refus d’écrasement', async () => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'vm-mig-'));
+  try {
+    const srcDb = path.join(dir, 'v6.db');
+    const dstDb = path.join(dir, 'nightshade.db');
+    const r = new Repository(srcDb);
+    r.saveListing({ side: 'gunpla', id: 'm1', title: 'Bandai MG Barbatos', price: 45, score: 80, confidence: 85 });
+    r.close();
+
+    const res = migrateV6(srcDb, dstDb);
+    assert.deepEqual(res.targetIntegrity, ['ok']);
+    assert.equal(res.schemaVersion, 3);
+    assert.equal(await fsp.access(res.receiptFile).then(() => true), true);
+
+    const checkRepo = new Repository(dstDb);
+    assert.equal(checkRepo.getListing('gunpla', 'm1')?.title, 'Bandai MG Barbatos');
+    checkRepo.close();
+
+    assert.throws(() => migrateV6(srcDb, dstDb), /existe déjà/i);
+  } finally {
     await fsp.rm(dir, { recursive: true, force: true });
   }
 });

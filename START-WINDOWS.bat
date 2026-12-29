@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 where node >nul 2>nul
 if errorlevel 1 (
-  echo [ERREUR] Node.js 20+ est requis mais introuvable dans le PATH.
+  echo [ERREUR] Node.js 22.5+ est requis mais introuvable dans le PATH.
   echo Telechargez Node.js LTS sur https://nodejs.org/
   pause
   exit /b 1

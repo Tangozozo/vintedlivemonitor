@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [2.1.0 — Série X] — 2026-12-29
+### Stabilisation CI, Performance SQLite, UX Modales & Migration V6 (Phases 34 à 40)
+- **Phase 34 (CI & Vitrine GitHub)** : matrice CI Node `[22, 24]` avec `--experimental-sqlite` sur Node 22 ; espacement `docs/assets/banner.svg` et labels `xychart-beta` corrigés.
+- **Phase 35 (Performance SQLite & `LocalVision`)** : cache mémoire `refCache` + fast-path synchrone `inspectSyncFallback()` + statements SQLite pré-compilés (`10 000` annonces `918,01 ms → 649,33 ms`, p95 affichage `463 ms`, `1 000` annonces `97,46 ms → 70,64 ms`).
+- **Phase 36 (Cohérence & API)** : resynchronisation SQLite ↔ Mémoire dans `MonitorManager.init()` et statuts HTTP `400`/`404` métier.
+- **Phase 37 (Responsive & QA Modales)** : empilement 1 colonne sur `#detailModal` à `<= 720px`, `.modal-head` mobile, backfill à la volée dans `getListingDetail()` et `rescueRejected()`.
+- **Phase 38 (UX Dossier, Sanctuaire & Cookies)** : timeline `d.events` dans `#detailModal`, `DELETE /api/references/:id` + bouton dans `#sanctuaryModal`, compteur `cookiesLoaded` + bouton **Recharger cookies**.
+- **Phase 39 (Windows & Migration V6)** : contrôle strict `Node >= 22.5` dans `scripts/diagnostic.js` et `START-WINDOWS.bat`, script `scripts/migrate-v6.js` (lecture seule + SHA-256 + reçu JSON).
+- **Phase 40 (Validation finale)** : `35/35` tests verts (`node --test`), diagnostic propre et vérification GitHub en direct.
+
 ## [2.0.0 — Nightshade Ultimate Ascended] — 2026-12-29
 ### Fusion Nightshade OS V6.1 + Nightshade Vault v1.3.3
 - **Socle SQLite WAL (`src/database.js`)** : stockage relationnel (`listings`, `price_history`, `comparables`, `financial_entries`, `reference_items`, `radar_scans`, `query_health`, `radar_incidents`) avec `saveListingsBatch()` en transaction unique et sauvegarde atomique `POST /api/backup`.

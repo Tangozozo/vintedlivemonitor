@@ -2,13 +2,13 @@
 
 <img src="docs/assets/banner.svg" alt="Nightshade Ultimate Ascended v2.0.0" width="100%" />
 
-# Vinted Monitor — Nightshade Ultimate Ascended (`v2.0.0`)
+# Vinted Monitor — Nightshade Ultimate Ascended (`v2.1.0`)
 
 **Moniteur local d’annonces Vinted fusionnant le socle SQLite WAL de Nightshade OS V6.1 (Sanctuaire, Workflow, Registre financier, Centre de santé radar) avec la vélocité et le cockpit « Nightshade Vault » — Node.js `>= 22.5` pur (`node:sqlite`), zéro dépendance npm externe.**
 
 [![CI](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml)
 ![Node.js >= 22.5](https://img.shields.io/badge/Node.js-%3E%3D%2022.5%20(zero--dep)-339933)
-![Tests 33/33](https://img.shields.io/badge/Tests-33%2F33%20passing-brightgreen)
+![Tests 35/35](https://img.shields.io/badge/Tests-35%2F35%20passing-brightgreen)
 ![License MIT](https://img.shields.io/badge/License-MIT-blue)
 
 [Architecture](#architecture--pipeline) · [Performances](#performances-mesurées) · [Documentation](#documentation-complète) · [Démarrage Windows](#démarrage-rapide-windows) · [Limites Vinted](#limites-réelles-des-sources-vinted)
@@ -60,25 +60,25 @@ flowchart LR
 
 ## Performances mesurées
 
-Mesures réelles reproductibles sur Windows (`win32`, Node.js `v24.22.0`) via [scripts/benchmark.js](scripts/benchmark.js) et [test/load.test.js](test/load.test.js) avec **SQLite WAL + LocalVision actifs** (`v2.0.0`) :
+Mesures réelles reproductibles sur Windows (`win32`, Node.js `v24.22.0`) via [scripts/benchmark.js](scripts/benchmark.js) et [test/load.test.js](test/load.test.js) avec **SQLite WAL + LocalVision actifs** (`v2.1.0`) :
 
 ```mermaid
 xychart-beta
-  title "Benchmarks v2.0.0 avec SQLite WAL + LocalVision (ms, plus bas = meilleur)"
+  title "Benchmarks v2.1.0 avec SQLite WAL + LocalVision (ms, plus bas = meilleur)"
   x-axis ["100", "1 000", "1 000 (50% dup)", "Webhook 40ms", "Restart 20k"]
-  y-axis "Millisecondes (ms)" 0 --> 110
-  bar [16.50, 97.46, 38.66, 2.35, 23.49]
+  y-axis "Millisecondes (ms)" 0 --> 85
+  bar [14.90, 70.64, 25.50, 2.02, 5.49]
 ```
 
-| Scénario mesuré (`v2.0.0` avec SQLite WAL + LocalVision) | Durée mesurée | Débit / Latence p95 |
+| Scénario mesuré (`v2.1.0` avec SQLite WAL + LocalVision) | Durée mesurée | Débit / Latence p95 |
 |---|---|---|
-| **100 annonces** (`scripts/benchmark.js`) | **`16,50 ms`** | `6 061/s` · p95 `13 ms` |
-| **1 000 annonces** (`saveListingsBatch` transactionnel) | **`97,46 ms`** | `10 261/s` · p95 `76 ms` |
-| **1 000 annonces (50 % doublons)** | **`38,66 ms`** | `25 867/s` · p95 `28 ms` |
-| **10 000 annonces** | **`918,01 ms`** | `10 893/s` · p95 `678 ms` |
-| **20 annonces + webhook lent 40 ms (affichage)** | **`2,35 ms`** | `8 511/s` · livraison `249,61 ms` |
-| **Redémarrage gros historique** (`20k seen` + `600 items`) | **`23,49 ms`** | Démarrage quasi instantané |
-| **Suite de tests (`node --test`)** | **`1 306,08 ms`** | **`33 / 33` tests verts** (`0` échec) |
+| **100 annonces** (`scripts/benchmark.js`) | **`14,90 ms`** | `6 711/s` · p95 `12 ms` |
+| **1 000 annonces** (`saveListingsBatch` transactionnel) | **`70,64 ms`** | `14 156/s` · p95 `54 ms` |
+| **1 000 annonces (50 % doublons)** | **`25,50 ms`** | `39 216/s` · p95 `17 ms` |
+| **10 000 annonces** | **`649,33 ms`** | `15 400/s` · p95 `463 ms` |
+| **20 annonces + webhook lent 40 ms (affichage)** | **`2,02 ms`** | `9 901/s` · livraison `243,31 ms` |
+| **Redémarrage gros historique** (`20k seen` + `600 items`) | **`5,49 ms`** | Démarrage `22,73 ms` |
+| **Suite de tests (`node --test`)** | **`1 225,19 ms`** | **`35 / 35` tests verts** (`0` échec) |
 
 <details>
 <summary>Reproduire les benchmarks et les tests localement</summary>
@@ -119,11 +119,12 @@ node scripts\benchmark.js
 <summary>Toutes les commandes utiles (Tests, Benchmarks, Diagnostic, Sauvegarde, Session, Ingestion)</summary>
 
 ```bat
-node --test                    :: Exécuter les 33 tests automatisés
+node --test                    :: Exécuter les 35 tests automatisés
 node scripts\benchmark.js      :: Exécuter les 7 scénarios de benchmark reproductibles
 node scripts\diagnostic.js     :: Diagnostic local (Node >= 22.5, data/, port 3002, config, cookies)
 node scripts\backup.js backup  :: Sauvegarder data/ et config.json dans backups/ (rotation 10 max)
 node scripts\backup.js restore :: Restaurer la dernière sauvegarde
+node scripts\migrate-v6.js     :: Importer une ancienne base nightshade-v6.db (lecture seule + SHA-256)
 node scripts\auth.js           :: Connexion manuelle optionnelle Vinted (Playwright si installé)
 node scripts\ingest-example.js :: Exemple d'ingestion locale autorisée vers POST /api/ingest
 ```

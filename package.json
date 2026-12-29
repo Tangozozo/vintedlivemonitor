@@ -1,6 +1,6 @@
 {
   "name": "vinted-monitor-nightshade",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Nightshade Ultimate Ascended — Moniteur local Vinted (SQLite WAL, Sanctuaire, Registre financier, Nightshade Vault)",
   "main": "src/server.js",

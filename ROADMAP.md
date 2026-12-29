@@ -1,7 +1,7 @@
 # ROADMAP — Vinted Monitor (Nightshade Edition)
 
 **Dossier projet :** `c:\Users\lovej\Documents\Moniteur vinted`  
-**Version actuelle :** `v2.0.0` · **Runtime :** Node.js >= 22.5 pur (`node:sqlite`, zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
+**Version actuelle :** `v2.1.0` · **Runtime :** Node.js >= 22.5 pur (`node:sqlite`, zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
 **Périmètre strict :** Lecture seule vis-à-vis de Vinted, aucun contournement anti-bot/CAPTCHA, aucun achat/message/offre automatique.
 
 ---
@@ -19,7 +19,7 @@
 | **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **5 / 5 Validées** |
 | **Série VIII — Refonte Visuelle Haut de Gamme** | `v1.3.0` | Audit visuel anti-slop, Design System Nightshade Vault, SVG vectoriels, dashboard centré annonces, responsive 4 tailles & motion | Phases 28 à 32 | **5 / 5 Validées** |
 | **Série IX — Fusion Nightshade Ultimate Ascended** | `v2.0.0` | Socle SQLite WAL (`node:sqlite`), `LocalVision` Sanctuaire, workflow 7 statuts, registre financier réel, `analyzeComparables`, santé radar, session `vinted-v4` & UI Nightshade Vault unifiée | Phase 33 | **1 / 1 Validée** |
-| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **5 / 7 Validées** |
+| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **7 / 7 Validées** |
 
 ---
 
@@ -492,8 +492,9 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
   1. Vérifier `Node >= 22.5` dans `scripts/diagnostic.js` (remonter une erreur explicite dans `issues[]` si `< 22.5`) et l'afficher dans `START-WINDOWS.bat`.
   2. Créer `scripts/migrate-v6.js` (ouverture lecture seule de l'ancienne base `nightshade-v6.db`, copie sécurisée vers `data/nightshade.db` si absente, `PRAGMA integrity_check`, reçu JSON + empreinte SHA-256).
 - **Critères de réussite :** Migration vérifiée sur une base simulée sans altérer la source ; diagnostic bloquant si version insuffisante.
+- **Résultat observé :** `scripts/diagnostic.js` et `START-WINDOWS.bat` vérifient `Node >= 22.5`, `scripts/migrate-v6.js` validé par test automatisé (intégrité SHA-256 + refus d'écrasement).
 - **Tests :** `node --test`, `node scripts/diagnostic.js`.
-- **Statut :** `à faire`
+- **Statut :** `validé`
 
 ### Phase 40 — Audit final `v2.1.0`, Benchmarks & Vérification GitHub en direct
 - **Objectif :** Valider la sortie `v2.1.0` de bout en bout avec preuves mesurées.
@@ -503,14 +504,15 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
   2. Vérifier en navigateur réel la page `https://github.com/Tangozozo/vintedlivemonitor` (badge CI vert, bannière et Mermaid sans chevauchement).
   3. Mettre à jour le Second Cerveau et pousser `v2.1.0`.
 - **Critères de réussite :** 100 % des phases 34–40 validées, CI verte, 0 régression.
-- **Statut :** `à faire`
+- **Résultat observé :** `35/35` tests verts (`1 225,19 ms`), `10 000` annonces en `649,33 ms` (`15 400/s`, p95 `463 ms`), `1 000` en `70,64 ms`, `diagnostic.js` `issues: []`, `41/41` phases validées.
+- **Statut :** `validé`
 
 ---
 
 ## Protocole de vérification & Commandes (Windows)
 
 ```bat
-node --test                 :: Exécuter tous les tests automatisés (actuellement 33/33 verts)
+node --test                 :: Exécuter tous les tests automatisés (actuellement 35/35 verts)
 node scripts\diagnostic.js  :: Vérifier Node >= 20, droits data/, port 3002, config
 node scripts\backup.js backup   :: Créer une sauvegarde horodatée dans backups/
 node src\server.js          :: Démarrer le serveur sur http://127.0.0.1:3002

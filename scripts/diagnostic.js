@@ -19,8 +19,10 @@ function checkPort(port, host = '127.0.0.1') {
 
 async function run() {
   const issues = [];
-  const major = Number(process.versions.node.split('.')[0]);
-  if (major < 20) issues.push(`Node.js >= 20 requis (actuel: ${process.version})`);
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  if (major < 22 || (major === 22 && minor < 5)) {
+    issues.push(`Node.js >= 22.5 requis pour node:sqlite (actuel: ${process.version})`);
+  }
 
   const dataDir = path.join(ROOT, 'data');
   try {

@@ -47,6 +47,7 @@ jobs:
           node --check scripts/backup.js
           node --check scripts/benchmark.js
           node --check scripts/ingest-example.js
+          node --check scripts/migrate-v6.js
 
       - name: Run automated tests
         run: node --test
