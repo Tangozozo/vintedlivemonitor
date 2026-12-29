@@ -1,0 +1,32 @@
+{
+  "host": "127.0.0.1",
+  "port": 3002,
+  "theme": "nightshade-y2k",
+  "sourceMode": "vinted",
+  "notifications": {
+    "local": true,
+    "discordWebhookUrl": "",
+    "telegramBotToken": "",
+    "telegramChatId": "",
+    "notifyOnPriceDrop": true,
+    "minScoreToNotify": 50
+  },
+  "autoTuning": {
+    "enabled": true,
+    "minDelayFloorMs": 30000,
+    "maxDelayCeilMs": 600000,
+    "queueLagHighMs": 1500
+  },
+  "comparables": {
+    "p-bandai mg sazabi": {
+      "medianPrice": 145,
+      "comparableCount": 8,
+      "source": "Historique local vérifié"
+    },
+    "monster high draculaura g1": {
+      "medianPrice": 95,
+      "comparableCount": 6,
+      "source": "Historique local vérifié"
+    }
+  }
+}

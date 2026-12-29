@@ -1,0 +1,531 @@
+'use strict';
+
+const EventEmitter = require('node:events');
+const { classifyItem, normalizeListing } = require('./classifier');
+const { estimateMargin } = require('./valuation');
+const { createInitialProfiles, sanitizeProfile } = require('./profiles');
+const { randomTriangular, redactSecrets } = require('./utils');
+
+function isNightHour(nightPause, date = new Date()) {
+  if (!nightPause?.enabled) return false;
+  const h = date.getHours();
+  const start = Number(nightPause.startHour ?? 1);
+  const end = Number(nightPause.endHour ?? 8);
+  return start < end ? (h >= start && h < end) : (h >= start || h < end);
+}
+
+class MonitorManager extends EventEmitter {
+  constructor({ store, sources, notifier, metrics, comparables = {}, sourceMode = 'vinted' }) {
+    super();
+    this.store = store;
+    this.sources = sources;
+    this.notifier = notifier;
+    this.metrics = metrics;
+    this.comparables = comparables;
+    this.sourceMode = sourceMode;
+
+    this.profiles = new Map();
+    this.profileStates = new Map();
+    this.timers = new Map();
+    this.controllers = new Map();
+
+    this.items = [];
+    this.rejectedItems = [];
+    this.seen = new Set();
+    this.prices = {};
+    this.favorites = new Set();
+    this.activity = [];
+    this.queue = [];
+    this.processing = false;
+  }
+
+  async init() {
+    const savedState = await this.store.read('monitor-state', {});
+    const savedProfiles = createInitialProfiles(savedState.profiles || []);
+    for (const profile of savedProfiles) {
+      this.profiles.set(profile.id, profile);
+      const prev = savedState.profileStates?.[profile.id] || {};
+      this.profileStates.set(profile.id, {
+        status: prev.status === 'running' ? 'running' : (prev.status === 'paused' ? 'paused' : 'stopped'),
+        cycle: Number(prev.cycle) || 0,
+        lastScanAt: Number(prev.lastScanAt) || 0,
+        nextScanAt: 0,
+        lastError: null,
+        received: Number(prev.received) || 0,
+        accepted: Number(prev.accepted) || 0
+      });
+    }
+
+    this.items = Array.isArray(savedState.items) ? savedState.items.slice(0, 600) : [];
+    this.rejectedItems = Array.isArray(savedState.rejectedItems) ? savedState.rejectedItems.slice(0, 100) : [];
+    this.seen = new Set(Array.isArray(savedState.seen) ? savedState.seen : []);
+    this.prices = savedState.prices && typeof savedState.prices === 'object' ? savedState.prices : {};
+    this.favorites = new Set(Array.isArray(savedState.favorites) ? savedState.favorites : []);
+    this.activity = Array.isArray(savedState.activity) ? savedState.activity.slice(0, 100) : [];
+
+    // Reprise automatique après redémarrage pour les profils qui étaient actifs
+    for (const [id, st] of this.profileStates.entries()) {
+      if (st.status === 'running') {
+        this.scheduleProfile(id, 250);
+      }
+    }
+  }
+
+  logActivity(type, message, profileId = null) {
+    const entry = { ts: Date.now(), type, profileId, message: redactSecrets(message) };
+    this.activity.unshift(entry);
+    this.activity = this.activity.slice(0, 100);
+    this.emit('activity', entry);
+  }
+
+  async persist() {
+    await this.store.write('monitor-state', {
+      profiles: [...this.profiles.values()],
+      profileStates: Object.fromEntries(this.profileStates),
+      items: this.items.slice(0, 600),
+      rejectedItems: this.rejectedItems.slice(0, 100),
+      seen: [...this.seen].slice(-20000),
+      prices: this.prices,
+      favorites: [...this.favorites],
+      activity: this.activity.slice(0, 100)
+    });
+    if (this.metrics) {
+      this.metrics.updateStorageBytes(await this.store.getStorageBytes());
+    }
+  }
+
+  activeSource() {
+    if (this.sourceMode === 'simulator' && this.sources.simulator) return this.sources.simulator;
+    return this.sources.vinted || this.sources.simulator;
+  }
+
+  startProfile(id) {
+    const profile = this.profiles.get(id);
+    if (!profile) return null;
+    const st = this.profileStates.get(id);
+    st.status = 'running';
+    st.lastError = null;
+    this.logActivity('start', `Profil ${profile.label} démarré`, id);
+    this.scheduleProfile(id, 100);
+    this.emit('state');
+    return st;
+  }
+
+  pauseProfile(id) {
+    const profile = this.profiles.get(id);
+    if (!profile) return null;
+    const st = this.profileStates.get(id);
+    st.status = 'paused';
+    st.nextScanAt = 0;
+    clearTimeout(this.timers.get(id));
+    this.timers.delete(id);
+    this.controllers.get(id)?.abort();
+    this.logActivity('pause', `Profil ${profile.label} mis en pause`, id);
+    this.emit('state');
+    return st;
+  }
+
+  stopProfile(id) {
+    const profile = this.profiles.get(id);
+    if (!profile) return null;
+    const st = this.profileStates.get(id);
+    st.status = 'stopped';
+    st.nextScanAt = 0;
+    clearTimeout(this.timers.get(id));
+    this.timers.delete(id);
+    this.controllers.get(id)?.abort();
+    this.logActivity('stop', `Profil ${profile.label} arrêté`, id);
+    this.emit('state');
+    return st;
+  }
+
+  stopAll() {
+    for (const id of this.profiles.keys()) {
+      clearTimeout(this.timers.get(id));
+      this.timers.delete(id);
+      this.controllers.get(id)?.abort();
+    }
+  }
+
+  scheduleProfile(id, forcedDelay = 0) {
+    const profile = this.profiles.get(id);
+    const st = this.profileStates.get(id);
+    if (!profile || !st || st.status !== 'running') return;
+
+    let delay = forcedDelay || randomTriangular(profile.minDelayMs, profile.maxDelayMs);
+    if (!forcedDelay && isNightHour(profile.nightPause)) {
+      delay = Math.max(delay, 300000);
+    }
+    st.nextScanAt = Date.now() + delay;
+    clearTimeout(this.timers.get(id));
+    const timer = setTimeout(async () => {
+      await this.scanProfile(id);
+      this.scheduleProfile(id);
+    }, delay);
+    if (typeof timer.unref === 'function') timer.unref();
+    this.timers.set(id, timer);
+  }
+
+  async scanProfile(id) {
+    const profile = this.profiles.get(id);
+    const st = this.profileStates.get(id);
+    if (!profile || !st) return { received: 0, accepted: 0 };
+    if (this.controllers.has(id)) return { received: 0, accepted: 0 };
+
+    const controller = new AbortController();
+    this.controllers.set(id, controller);
+    st.cycle += 1;
+    st.lastError = null;
+    let received = 0;
+
+    try {
+      const source = this.activeSource();
+      const queries = profile.searches.length ? profile.searches : [profile.label];
+      const query = queries[(st.cycle - 1) % queries.length];
+      const tRecv = performance.now();
+      const rawItems = await source.fetchSearch(query, { signal: controller.signal });
+      this.metrics?.recordReception(performance.now() - tRecv);
+      received = rawItems.length;
+      st.received = received;
+      await this.enqueueBatch(rawItems, profile, source.id);
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        st.lastError = redactSecrets(error.message);
+        if (error.code === 'AUTH' || error.code === 'CAPTCHA_OR_ANTIBOT' || error.code === 'RATE_LIMIT' || error.code === 'SUSPENDED') {
+          st.status = 'suspended';
+          st.nextScanAt = 0;
+          clearTimeout(this.timers.get(id));
+        }
+        this.metrics?.recordError(error.code || 'SOURCE_ERROR');
+        this.logActivity('error', `${profile.label}: ${st.lastError}`, id);
+      }
+    } finally {
+      this.controllers.delete(id);
+      st.lastScanAt = Date.now();
+      await this.persist();
+      this.emit('state');
+    }
+
+    return { received: st.received, accepted: st.accepted };
+  }
+
+  async enqueueBatch(rawItems, profile, sourceId = 'local-feed') {
+    const enqueuedAt = Date.now();
+    for (const raw of rawItems) {
+      this.queue.push({ raw, profile, sourceId, enqueuedAt });
+    }
+    await this.processQueue();
+  }
+
+  async ingestLocal(rawItems, profileId = null) {
+    const targets = profileId && this.profiles.has(profileId)
+      ? [this.profiles.get(profileId)]
+      : [...this.profiles.values()].filter(p => p.enabled);
+
+    const list = Array.isArray(rawItems) ? rawItems : [rawItems];
+    for (const profile of targets) {
+      await this.enqueueBatch(list, profile, 'local-feed');
+    }
+    await this.persist();
+    this.emit('state');
+    return { ingested: list.length, profiles: targets.length };
+  }
+
+  async processQueue() {
+    if (this.processing) return;
+    this.processing = true;
+    try {
+      while (this.queue.length) {
+        const job = this.queue.shift();
+        const lagMs = Math.max(0, Date.now() - job.enqueuedAt);
+        this.metrics?.recordQueueLag(lagMs);
+        await this.processSingleItem(job.raw, job.profile, job.sourceId);
+      }
+    } finally {
+      this.processing = false;
+    }
+  }
+
+  async processSingleItem(raw, profile, sourceId) {
+    // 1. Normalisation
+    const normalized = normalizeListing(raw, sourceId);
+    if (!normalized.id) return;
+
+    const dedupKey = `${profile.id}:${normalized.id}`;
+    const prevPrice = this.prices[dedupKey];
+
+    // 2. Déduplication & détection baisse de prix
+    if (this.seen.has(dedupKey)) {
+      this.metrics?.recordDuplicate();
+      if (Number.isFinite(normalized.price) && Number.isFinite(prevPrice) && normalized.price < prevPrice) {
+        this.prices[dedupKey] = normalized.price;
+        const existing = this.items.find(it => it.profileId === profile.id && it.id === normalized.id);
+        if (existing) {
+          existing.oldPrice = prevPrice;
+          existing.price = normalized.price;
+          existing.priceDrop = true;
+          existing.updatedAt = Date.now();
+          if (!Array.isArray(existing.priceHistory)) existing.priceHistory = [{ price: prevPrice, ts: existing.detectedAt || Date.now() }];
+          existing.priceHistory.push({ price: normalized.price, ts: Date.now() });
+        }
+        this.logActivity('price-drop', `Baisse de prix: ${normalized.title} (${prevPrice}€ → ${normalized.price}€)`, profile.id);
+        if (this.notifier.config.notifyOnPriceDrop) {
+          const tNotif = performance.now();
+          await this.notifier.enqueue({
+            kind: 'price-drop',
+            id: normalized.id,
+            profileId: profile.id,
+            profileLabel: profile.label,
+            title: normalized.title,
+            price: normalized.price,
+            oldPrice: prevPrice,
+            score: existing?.score ?? 60,
+            confidence: existing?.confidence ?? 70,
+            photo: normalized.photo,
+            url: normalized.url,
+            tags: existing?.tags || []
+          });
+          this.metrics?.recordNotification(performance.now() - tNotif);
+        }
+      }
+      return;
+    }
+
+    this.seen.add(dedupKey);
+    if (Number.isFinite(normalized.price)) {
+      this.prices[dedupKey] = normalized.price;
+    }
+
+    // 3. Classement & Valorisation
+    const tClass = performance.now();
+    const analysis = classifyItem(normalized, profile, this.comparables);
+    const valuation = analysis.accepted && analysis.comparable
+      ? estimateMargin(normalized.price, analysis.comparable, profile.fees)
+      : null;
+    this.metrics?.recordClassification(performance.now() - tClass);
+
+    if (!analysis.accepted) {
+      this.rejectedItems.unshift({
+        id: normalized.id,
+        profileId: profile.id,
+        profileLabel: profile.label,
+        title: normalized.title || 'Sans titre',
+        price: normalized.price,
+        url: normalized.url,
+        photo: normalized.photo,
+        rejectedReason: analysis.rejectedReason || 'Rejeté par les filtres',
+        raw,
+        rejectedAt: Date.now()
+      });
+      this.rejectedItems = this.rejectedItems.slice(0, 100);
+      this.metrics?.recordProcessed(Date.now() - normalized.receivedAt, false);
+      return;
+    }
+
+    const nowTs = Date.now();
+    const record = {
+      id: normalized.id,
+      profileId: profile.id,
+      profileLabel: profile.label,
+      title: normalized.title || 'Sans titre',
+      description: normalized.description,
+      price: normalized.price,
+      oldPrice: null,
+      priceDrop: false,
+      priceHistory: [{ price: normalized.price, ts: nowTs }],
+      currency: normalized.currency,
+      brand: normalized.brand,
+      size: normalized.size,
+      condition: normalized.condition,
+      country: normalized.country,
+      seller: normalized.seller,
+      photo: normalized.photo,
+      url: normalized.url,
+      source: normalized.source,
+      detectedAt: nowTs,
+      score: analysis.score,
+      confidence: analysis.confidence,
+      status: analysis.status,
+      tags: analysis.tags,
+      attributes: analysis.attributes,
+      breakdown: analysis.breakdown,
+      uncertainReasons: analysis.uncertainReasons,
+      valuation,
+      feedback: null
+    };
+
+    // 4. Stockage
+    this.items.unshift(record);
+    this.items = this.items.slice(0, 600);
+    const st = this.profileStates.get(profile.id);
+    if (st) st.accepted += 1;
+    this.logActivity('match', `${profile.label}: ${record.title} (${record.price}€, score ${record.score})`, profile.id);
+
+    // 5. Notification
+    if (record.score >= Number(this.notifier.config.minScoreToNotify || 0)) {
+      const tNotif = performance.now();
+      await this.notifier.enqueue({
+        kind: 'new-item',
+        id: record.id,
+        profileId: profile.id,
+        profileLabel: profile.label,
+        title: record.title,
+        price: record.price,
+        score: record.score,
+        confidence: record.confidence,
+        photo: record.photo,
+        url: record.url,
+        tags: record.tags
+      });
+      this.metrics?.recordNotification(performance.now() - tNotif);
+    } else {
+      this.metrics?.recordMissedNotification();
+    }
+
+    const e2eMs = Math.max(0, Date.now() - normalized.receivedAt);
+    this.metrics?.recordProcessed(e2eMs, true);
+    this.emit('item', record);
+  }
+
+  createCustomProfile(input) {
+    const profile = sanitizeProfile({ ...input, type: input.type || 'custom' }, null);
+    if (this.profiles.has(profile.id)) {
+      profile.id = `${profile.id}-${Date.now().toString(36).slice(-4)}`;
+    }
+    this.profiles.set(profile.id, profile);
+    this.profileStates.set(profile.id, {
+      status: 'stopped', cycle: 0, lastScanAt: 0, nextScanAt: 0, lastError: null, received: 0, accepted: 0
+    });
+    this.logActivity('profile', `Profil personnalisé créé : ${profile.label}`, profile.id);
+    return profile;
+  }
+
+  updateProfile(id, patch) {
+    const existing = this.profiles.get(id);
+    if (!existing) return null;
+    const updated = sanitizeProfile(patch, existing);
+    this.profiles.set(id, updated);
+    this.logActivity('profile', `Profil mis à jour : ${updated.label}`, id);
+    return updated;
+  }
+
+  deleteProfile(id) {
+    const existing = this.profiles.get(id);
+    if (!existing || existing.builtin) return false;
+    this.stopProfile(id);
+    this.profiles.delete(id);
+    this.profileStates.delete(id);
+    this.logActivity('profile', `Profil supprimé : ${existing.label}`);
+    return true;
+  }
+
+  toggleFavorite(profileId, itemId) {
+    const key = `${profileId}:${itemId}`;
+    if (this.favorites.has(key)) this.favorites.delete(key);
+    else this.favorites.add(key);
+    return this.favorites.has(key);
+  }
+
+  reportFeedback(profileId, itemId, verdict, note = '') {
+    const item = this.items.find(it => it.profileId === profileId && it.id === itemId);
+    if (!item) return null;
+    item.feedback = { verdict, note: String(note).slice(0, 200), ts: Date.now() };
+    if (verdict === 'relevant') this.metrics?.recordRelevant();
+    else if (verdict === 'misclassified') this.metrics?.recordMisclassified();
+    this.logActivity('feedback', `Signalement (${verdict}) sur ${item.title}`, profileId);
+    return item;
+  }
+
+  rescueRejected(profileId, itemId) {
+    const idx = this.rejectedItems.findIndex(r => r.profileId === profileId && r.id === itemId);
+    if (idx === -1) return null;
+    const [rej] = this.rejectedItems.splice(idx, 1);
+    const profile = this.profiles.get(profileId);
+    const normalized = normalizeListing(rej.raw || rej, 'rescued');
+    const nowTs = Date.now();
+    const record = {
+      id: normalized.id || rej.id,
+      profileId,
+      profileLabel: profile?.label || rej.profileLabel,
+      title: normalized.title || rej.title,
+      description: normalized.description || '',
+      price: normalized.price,
+      oldPrice: null,
+      priceDrop: false,
+      priceHistory: [{ price: normalized.price, ts: nowTs }],
+      currency: normalized.currency,
+      brand: normalized.brand,
+      size: normalized.size,
+      condition: normalized.condition,
+      country: normalized.country,
+      seller: normalized.seller,
+      photo: normalized.photo || rej.photo,
+      url: normalized.url || rej.url,
+      source: 'rescued',
+      detectedAt: nowTs,
+      score: Math.max(50, profile?.minScore || 50),
+      confidence: 65,
+      status: 'uncertain',
+      tags: ['Repêchée'],
+      attributes: {},
+      breakdown: [{ label: `Repêchée manuellement (motif initial : ${rej.rejectedReason})`, points: 50 }],
+      uncertainReasons: [rej.rejectedReason],
+      valuation: null,
+      rescued: true,
+      feedback: null
+    };
+    this.items.unshift(record);
+    this.items = this.items.slice(0, 600);
+    this.logActivity('rescue', `Annonce repêchée : ${record.title}`, profileId);
+    return record;
+  }
+
+  async previewProfile(id, sampleItems = null) {
+    const profile = this.profiles.get(id);
+    if (!profile) return null;
+    let pool = Array.isArray(sampleItems) ? sampleItems : null;
+    if (!pool) {
+      const sim = this.sources.simulator;
+      pool = sim ? await sim.fetchSearch('') : [];
+    }
+    const results = pool.map(raw => classifyItem(raw, profile, this.comparables));
+    return {
+      profileId: id,
+      profileLabel: profile.label,
+      total: results.length,
+      matches: results.filter(r => r.status === 'match').length,
+      uncertain: results.filter(r => r.status === 'uncertain').length,
+      rejected: results.filter(r => r.status === 'rejected').length,
+      samples: results.slice(0, 8).map(r => ({
+        id: r.item.id,
+        title: r.item.title,
+        price: r.item.price,
+        status: r.status,
+        score: r.score,
+        rejectedReason: r.rejectedReason
+      }))
+    };
+  }
+
+  snapshot() {
+    return {
+      sourceMode: this.sourceMode,
+      sources: [
+        this.sources.vinted?.status(),
+        this.sources.local?.status(),
+        this.sources.simulator?.status()
+      ].filter(Boolean),
+      profiles: [...this.profiles.values()].map(p => ({
+        ...p,
+        state: this.profileStates.get(p.id)
+      })),
+      items: this.items,
+      rejectedItems: this.rejectedItems.slice(0, 40),
+      favorites: [...this.favorites],
+      activity: this.activity.slice(0, 40),
+      queueDepth: this.queue.length
+    };
+  }
+}
+
+module.exports = { MonitorManager };

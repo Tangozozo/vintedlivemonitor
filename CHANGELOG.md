@@ -1,0 +1,26 @@
+# CHANGELOG
+
+## [1.1.0] — 2026-12-29
+### Ajouté
+- Étude concurrentielle ([COMPETITOR_ANALYSIS.md](COMPETITOR_ANALYSIS.md)) et backlog priorisé ([FEATURE_BACKLOG.md](FEATURE_BACKLOG.md)).
+- Aperçu des résultats d'un profil avant activation (`POST /api/profiles/:id/preview`).
+- Quarantaine des 100 derniers rejets avec motif explicite et repêchage en 1 clic (`POST /api/rejected/:id/rescue`).
+- Historique complet des changements de prix (`priceHistory[]`) affiché sur chaque carte.
+- Retour utilisateur `👍 Pertinent` / `⚑ Non pertinent` avec calcul du taux de précision (`precisionRatePct`) dans l'auto-audit.
+- Notifications prioritaires vs mode regroupé (`digestMode`, `priorityScore`, `POST /api/notifications/flush-digest`) et suivi du `deliveryRatePct`.
+- Export/Import JSON des profils (`GET /api/profiles/export`, `POST /api/profiles/import`).
+- Filtrage des vendeurs bloqués (`blockedSellers`) et option `maxPriceIncludesBuyerFee`.
+- Mesures séparées de latence (Réception, Classement, File, Notification) dans `src/metrics.js`.
+
+## [1.0.0] — 2026-12-29
+### Ajouté
+- Socle consolidé Node.js >= 20 sans dépendance externe (`src/server.js`, `src/store.js`, `src/utils.js`).
+- Gestion multi-profils simultanés (`Gunpla / Gundam`, `Monster High`, `Lots & Débarras`, `Éditions limitées` + profils personnalisés CRUD).
+- Filtres complets : mots-clés inclus/exclus, marques, tailles, états, pays, prix min/max, score min.
+- Pipeline asynchrone à file d'attente : `Réception → Normalisation → Déduplication → Classement → Notification → Stockage`.
+- Connecteurs passifs (`VintedCatalogSource`, `LocalFeedSource`, `SimulatorSource`) et garde-fou `AntiBlockGuard` (suspension automatique sur 401/403/429/CAPTCHA).
+- Score explicable (`breakdown[]`), niveau de confiance, détection `uncertain` et estimation de marge prudente (`valuation.js`).
+- Notifications locales (SSE + navigateur), Discord et Telegram facultatives avec masquage des secrets (`redactSecrets`).
+- Tableau de bord Nightshade configurable (3 thèmes), responsive et accessible au clavier.
+- Boucle d'auto-audit (`src/metrics.js`) avec historique des mesures et détection de régressions.
+- Suite de 14 tests automatisés (`node --test`), `START-WINDOWS.bat`, `scripts/diagnostic.js`, `scripts/backup.js`, `ROADMAP.md`, `QUALITY_REPORT.md`.

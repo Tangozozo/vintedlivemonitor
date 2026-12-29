@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr" data-theme="nightshade-y2k">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080107">
+<title>Nightshade Radar — Moniteur Vinted Consolidé</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Aller au contenu principal</a>
+
+<div class="shell">
+  <aside class="rail" aria-label="Navigation rapide">
+    <div class="sigil" title="Nightshade Radar">✦</div>
+    <button class="rail-btn" data-scroll="profiles-bar" title="Profils" aria-label="Profils">◈</button>
+    <button class="rail-btn" data-scroll="featured" title="Meilleures correspondances" aria-label="Meilleures correspondances">♱</button>
+    <button class="rail-btn" data-scroll="findings" title="Flux des annonces" aria-label="Flux des annonces">♜</button>
+    <button class="rail-btn" data-scroll="ops-grid" title="Sources, Notifications et Audit" aria-label="Sources et Audit">✧</button>
+    <button class="rail-btn" data-action="exportCsv" title="Exporter CSV" aria-label="Exporter CSV">⇩</button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn" data-action="openNotifModal" title="Notifications" aria-label="Notifications">🔔</button>
+    <button class="rail-btn" data-action="openProfileModal" title="Créer un profil" aria-label="Créer un profil">＋</button>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-line">
+          <div id="liveGem" class="live-gem" aria-hidden="true"></div>
+          <h1>Nightshade Radar</h1>
+        </div>
+        <small>Moniteur Vinted · Lecture seule · Multi-profils &amp; Auto-Audit</small>
+      </div>
+
+      <label class="searchbox" for="globalSearch">
+        <input id="globalSearch" type="search" placeholder="Rechercher titre, tag, grade, personnage, défaut…" autocomplete="off">
+        <span aria-hidden="true">⌕</span>
+      </label>
+
+      <div class="top-controls">
+        <select id="themeSelect" aria-label="Thème visuel">
+          <option value="nightshade-y2k">Nightshade Y2K</option>
+          <option value="crypt-minimal">Crypte Minimal</option>
+          <option value="high-contrast">Contraste Élevé</option>
+        </select>
+        <select id="sourceModeSelect" aria-label="Mode de source">
+          <option value="vinted">Catalogue Vinted</option>
+          <option value="simulator">Simulateur local</option>
+        </select>
+      </div>
+
+      <div class="top-stats" aria-label="Indicateurs globaux">
+        <div class="mini"><b id="topItems">0</b><small>Annonces</small></div>
+        <div class="mini"><b id="topActive">0</b><small>Profils actifs</small></div>
+        <div class="mini"><b id="topLatency">0 ms</b><small>Latence p95</small></div>
+        <div class="mini"><b id="topDedup">0</b><small>Doublons évités</small></div>
+      </div>
+    </header>
+
+    <main id="main-content" class="page">
+      <section id="profiles-bar" class="section-block" aria-labelledby="profilesTitle">
+        <div class="section-head">
+          <h2 id="profilesTitle" class="orn-title">Profils de chasse simultanés</h2>
+          <div class="profile-actions">
+            <button class="goth-btn" data-action="exportProfiles">Exporter profils</button>
+            <label class="goth-btn" style="cursor:pointer">Importer profils<input id="importProfilesInput" type="file" accept="application/json" style="display:none"></label>
+            <button class="goth-btn primary" data-action="openProfileModal">＋ Nouveau profil</button>
+          </div>
+        </div>
+        <div id="profilesGrid" class="profiles-grid"></div>
+      </section>
+
+      <section id="featured" class="section-block" aria-labelledby="featuredTitle">
+        <h2 id="featuredTitle" class="orn-title">Meilleures correspondances</h2>
+        <div id="featureStrip" class="feature-strip"></div>
+      </section>
+
+      <section id="findings" class="section-block" aria-labelledby="findingsTitle">
+        <h2 id="findingsTitle" class="orn-title">Flux des dernières annonces</h2>
+        <div class="toolbar">
+          <select id="profileFilter" aria-label="Filtrer par profil">
+            <option value="all">Tous les profils</option>
+          </select>
+          <select id="statusFilter" aria-label="Filtrer par statut">
+            <option value="all">Match + Incertains</option>
+            <option value="match">Correspondances sûres</option>
+            <option value="uncertain">Incertains à vérifier</option>
+          </select>
+          <select id="sortSelect" aria-label="Trier les annonces">
+            <option value="new">Plus récentes</option>
+            <option value="score">Meilleur score</option>
+            <option value="priceAsc">Prix croissant</option>
+            <option value="priceDesc">Prix décroissant</option>
+          </select>
+          <select id="scoreSelect" aria-label="Score minimum">
+            <option value="0">Tous scores</option>
+            <option value="50">Score 50+</option>
+            <option value="70">Score 70+</option>
+            <option value="85">Score 85+</option>
+          </select>
+          <button id="savedToggle" class="goth-btn" aria-pressed="false">♡ Favoris</button>
+        </div>
+        <div id="resultsGrid" class="results-grid"></div>
+      </section>
+
+      <section id="ops-grid" class="ops-grid" aria-label="Supervision, notifications et auto-audit">
+        <article class="panel">
+          <h3>✦ État des sources ✦</h3>
+          <div id="sourcesPanel" class="stack-list"></div>
+          <p class="hint">Respect strict des CGU Vinted : lecture seule, aucun contournement de CAPTCHA ou blocage.</p>
+        </article>
+
+        <article class="panel">
+          <h3>✦ Notifications ✦</h3>
+          <div id="notifPanel" class="stack-list"></div>
+          <div class="actionbar">
+            <button class="goth-btn" data-action="openNotifModal">Configurer</button>
+            <button class="goth-btn" data-action="testNotif">Tester</button>
+            <button class="goth-btn" data-action="flushDigest">Envoyer digest</button>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h3>✦ Rejets récents (Repêchage) ✦</h3>
+          <div id="rejectedPanel" class="activity-list"></div>
+        </article>
+
+        <article class="panel">
+          <h3>✦ Performance &amp; Auto-Audit ✦</h3>
+          <div id="metricsPanel" class="stack-list"></div>
+          <div id="auditSummary" class="audit-box"></div>
+          <div class="actionbar">
+            <button class="goth-btn" data-action="runAudit">Lancer un audit</button>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h3>✦ Historique d’activité ✦</h3>
+          <div id="activityPanel" class="activity-list"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Modale Profil (Création / Édition) -->
+<div id="profileModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+  <div class="modal-card panel">
+    <h2 id="profileModalTitle">Configurer le profil</h2>
+    <form id="profileForm" class="form-grid">
+      <input type="hidden" id="pfId">
+      <div class="field"><label for="pfLabel">Nom du profil</label><input id="pfLabel" required></div>
+      <div class="field"><label for="pfType">Moteur de classement</label>
+        <select id="pfType">
+          <option value="gunpla">Gunpla / Gundam</option>
+          <option value="monster-high">Monster High</option>
+          <option value="lots">Lots &amp; Débarras</option>
+          <option value="limited">Éditions limitées</option>
+          <option value="custom">Personnalisé</option>
+        </select>
+      </div>
+      <div class="field"><label for="pfMinPrice">Prix min (€)</label><input id="pfMinPrice" type="number" min="0"></div>
+      <div class="field"><label for="pfMaxPrice">Prix max (€)</label><input id="pfMaxPrice" type="number" min="1"></div>
+      <div class="field"><label for="pfMinScore">Score minimum (0–100)</label><input id="pfMinScore" type="number" min="0" max="100"></div>
+      <div class="field"><label for="pfDelayMin">Délai min (sec, ≥ 30)</label><input id="pfDelayMin" type="number" min="30"></div>
+      <div class="field"><label for="pfDelayMax">Délai max (sec)</label><input id="pfDelayMax" type="number" min="30"></div>
+      <div class="field"><label for="pfBrands">Marques (virgules)</label><input id="pfBrands" placeholder="bandai, mattel"></div>
+      <div class="field"><label for="pfSizes">Tailles (virgules)</label><input id="pfSizes" placeholder="1/100, M"></div>
+      <div class="field"><label for="pfConditions">États (virgules)</label><input id="pfConditions" placeholder="neuf, très bon état"></div>
+      <div class="field"><label for="pfCountries">Pays (virgules)</label><input id="pfCountries" placeholder="france, belgique"></div>
+      <div class="field span2"><label for="pfBlockedSellers">Vendeurs bloqués (virgules)</label><input id="pfBlockedSellers" placeholder="revendeur_x, boutique_bootleg"></div>
+      <div class="field span2"><label><input id="pfIncludeBuyerFee" type="checkbox"> Inclure les frais acheteur Vinted dans le prix max</label></div>
+      <div class="field span2"><label for="pfSearches">Recherches (une par ligne)</label><textarea id="pfSearches"></textarea></div>
+      <div class="field span2"><label for="pfKeywords">Mots-clés inclus (virgules)</label><input id="pfKeywords"></div>
+      <div class="field span2"><label for="pfExclude">Mots-clés exclus (virgules)</label><input id="pfExclude"></div>
+      <div class="modal-actions span2">
+        <button type="button" class="goth-btn danger" id="pfDeleteBtn" style="display:none">Supprimer</button>
+        <button type="button" class="goth-btn" data-action="closeModals">Annuler</button>
+        <button type="submit" class="goth-btn primary">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modale Notifications -->
+<div id="notifModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="notifModalTitle">
+  <div class="modal-card panel">
+    <h2 id="notifModalTitle">Configuration des notifications</h2>
+    <form id="notifForm" class="form-grid">
+      <div class="field span2">
+        <label><input id="nfLocal" type="checkbox"> Activer les notifications locales du navigateur</label>
+      </div>
+      <div class="field span2">
+        <label><input id="nfDrops" type="checkbox"> Alerter sur les baisses de prix</label>
+      </div>
+      <div class="field"><label for="nfMinScore">Score min pour notifier</label><input id="nfMinScore" type="number" min="0" max="100"></div>
+      <div class="field"><label for="nfPriorityScore">Score prioritaire (envoi immédiat)</label><input id="nfPriorityScore" type="number" min="0" max="100"></div>
+      <div class="field span2"><label><input id="nfDigestMode" type="checkbox"> Mode regroupé (digest) sous le score prioritaire</label></div>
+      <div class="field span2"><label for="nfDiscord">Webhook Discord (optionnel)</label><input id="nfDiscord" type="password" placeholder="Laisser vide pour conserver ou désactiver"></div>
+      <div class="field"><label for="nfTgToken">Token Bot Telegram (optionnel)</label><input id="nfTgToken" type="password" placeholder="123456:ABC..."></div>
+      <div class="field"><label for="nfTgChat">Chat ID Telegram (optionnel)</label><input id="nfTgChat" placeholder="-100123456789"></div>
+      <div class="modal-actions span2">
+        <button type="button" class="goth-btn" data-action="closeModals">Annuler</button>
+        <button type="submit" class="goth-btn primary">Sauvegarder</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modale Aperçu Profil -->
+<div id="previewModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+  <div class="modal-card panel">
+    <h2 id="previewModalTitle">Aperçu avant activation</h2>
+    <div id="previewBody" class="stack-list"></div>
+    <div class="modal-actions">
+      <button type="button" class="goth-btn" data-action="closeModals">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

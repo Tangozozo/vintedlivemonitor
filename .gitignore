@@ -1,0 +1,9 @@
+data/
+backups/
+node_modules/
+config.json
+cookies.json
+.env
+.env.*
+*.tmp
+*.log

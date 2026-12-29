@@ -1,0 +1,18 @@
+{
+  "name": "vinted-monitor-nightshade",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Moniteur local Vinted consolidé — multi-profils, lecture seule, score explicable et auto-audit",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "check": "node --check src/server.js && node --check src/pipeline.js && node --check src/classifier.js && node --check src/sources.js && node --check src/notifier.js && node --check src/metrics.js",
+    "diag": "node scripts/diagnostic.js",
+    "backup": "node scripts/backup.js backup",
+    "restore": "node scripts/backup.js restore"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

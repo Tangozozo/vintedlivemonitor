@@ -1,0 +1,102 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fsp = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+
+const { createApp } = require('../src/server');
+
+test('Serveur HTTP : CSRF, cycle de vie profils, ingestion, favoris, masquage secrets et export CSV', async () => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'vm-srv-'));
+  let app;
+  let baseUrl;
+  try {
+    app = await createApp({
+      dataDir: dir,
+      config: { sourceMode: 'simulator' },
+      notifications: {
+        discordWebhookUrl: 'https://discord.com/api/webhooks/111/secret_token_do_not_leak',
+        telegramBotToken: '123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ12345',
+        telegramChatId: '999'
+      }
+    });
+    await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+    const addr = app.server.address();
+    baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    // 1. /health et /api/state (masquage secrets)
+    const health = await fetch(`${baseUrl}/health`).then(r => r.json());
+    assert.equal(health.ok, true);
+
+    const stateRes = await fetch(`${baseUrl}/api/state`).then(r => r.json());
+    const serialized = JSON.stringify(stateRes);
+    assert.ok(!serialized.includes('secret_token_do_not_leak'));
+    assert.ok(!serialized.includes('ABCDEFGHIJKLMNOPQRSTUVWXYZ12345'));
+    assert.equal(stateRes.notifications.discordConfigured, true);
+
+    // 2. Protection CSRF sur POST
+    const blocked = await fetch(`${baseUrl}/api/profiles/gunpla/scan`, { method: 'POST', body: '{}' });
+    assert.equal(blocked.status, 403);
+
+    const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': stateRes.csrfToken };
+
+    // 3. Cycle start / pause / stop
+    const started = await fetch(`${baseUrl}/api/profiles/gunpla/start`, { method: 'POST', headers, body: '{}' }).then(r => r.json());
+    assert.equal(started.profiles.find(p => p.id === 'gunpla').state.status, 'running');
+
+    const paused = await fetch(`${baseUrl}/api/profiles/gunpla/pause`, { method: 'POST', headers, body: '{}' }).then(r => r.json());
+    assert.equal(paused.profiles.find(p => p.id === 'gunpla').state.status, 'paused');
+
+    const stopped = await fetch(`${baseUrl}/api/profiles/gunpla/stop`, { method: 'POST', headers, body: '{}' }).then(r => r.json());
+    assert.equal(stopped.profiles.find(p => p.id === 'gunpla').state.status, 'stopped');
+
+    // 4. Ingestion locale + favori + export CSV
+    const ingest = await fetch(`${baseUrl}/api/ingest`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        profileId: 'monster-high',
+        item: {
+          id: 'mh-777',
+          title: 'Monster High Draculaura G1 complète',
+          price: { amount: '60', currency_code: 'EUR' }
+        }
+      })
+    }).then(r => r.json());
+    assert.equal(ingest.ingested, 1);
+
+    const fav = await fetch(`${baseUrl}/api/items/mh-777/favorite`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ profileId: 'monster-high' })
+    }).then(r => r.json());
+    assert.equal(fav.saved, true);
+
+    const csvText = await fetch(`${baseUrl}/api/export.csv`).then(r => r.text());
+    assert.ok(csvText.includes('mh-777'));
+    assert.ok(csvText.includes('Monster High Draculaura G1'));
+
+    // 5. Export / Import profils JSON + Aperçu profil
+    const exported = await fetch(`${baseUrl}/api/profiles/export`).then(r => r.json());
+    assert.ok(Array.isArray(exported) && exported.length >= 4);
+
+    const imported = await fetch(`${baseUrl}/api/profiles/import`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ profiles: [{ id: 'custom-imp', label: 'Import Test', type: 'custom', keywords: ['gundam'] }] })
+    }).then(r => r.json());
+    assert.equal(imported.imported, 1);
+
+    const preview = await fetch(`${baseUrl}/api/profiles/gunpla/preview`, {
+      method: 'POST',
+      headers,
+      body: '{}'
+    }).then(r => r.json());
+    assert.ok(preview.total >= 1);
+  } finally {
+    if (app) await app.close();
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
