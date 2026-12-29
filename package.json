@@ -1,6 +1,6 @@
 {
   "name": "vinted-monitor-nightshade",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "private": true,
   "description": "Moniteur local Vinted consolidé — multi-profils, lecture seule, score explicable et auto-audit",
   "main": "src/server.js",

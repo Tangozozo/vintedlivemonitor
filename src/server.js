@@ -470,7 +470,7 @@ async function createApp(options = {}) {
       try { client.end(); } catch {}
     }
     sseClients.clear();
-    await manager.persist();
+    await manager.flushPersist();
     await new Promise(resolve => server.close(resolve));
   }
 

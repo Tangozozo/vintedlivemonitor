@@ -54,3 +54,61 @@ test('Charge : notifications en échec sous rafale n’interrompent pas le trait
     await fsp.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('Phase 27 : 100 appels /api/ingest consécutifs déclenchent <= 3 écritures disque sans perte après close()', async () => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'vm-load-burst-'));
+  let app1;
+  let app2;
+  try {
+    app1 = await createApp({
+      dataDir: dir,
+      config: { sourceMode: 'simulator' },
+      notifications: { local: false }
+    });
+    let monitorStateWrites = 0;
+    const origWrite = app1.store.write.bind(app1.store);
+    app1.store.write = async (name, value, opts) => {
+      if (name === 'monitor-state') monitorStateWrites += 1;
+      return origWrite(name, value, opts);
+    };
+
+    await new Promise(resolve => app1.server.listen(0, '127.0.0.1', resolve));
+    const baseUrl = `http://127.0.0.1:${app1.server.address().port}`;
+    const state = await fetch(`${baseUrl}/api/state`).then(r => r.json());
+    const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': state.csrfToken };
+
+    const t0 = performance.now();
+    for (let i = 0; i < 100; i++) {
+      const res = await fetch(`${baseUrl}/api/ingest`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          profileId: 'gunpla',
+          item: {
+            id: `burst-${i}`,
+            title: `Bandai MG Sazabi burst-${i} neuf scellé`,
+            price: { amount: '60', currency_code: 'EUR' }
+          }
+        })
+      });
+      assert.equal(res.status, 200);
+    }
+    const burstMs = Number((performance.now() - t0).toFixed(2));
+
+    await app1.close();
+    app1 = null;
+
+    assert.ok(monitorStateWrites >= 1 && monitorStateWrites <= 3, `Trop d'écritures disque sous rafale: ${monitorStateWrites}`);
+
+    app2 = await createApp({ dataDir: dir });
+    assert.equal(app2.manager.items.length, 100);
+    await app2.close();
+    app2 = null;
+
+    console.log(`[Phase 27] 100 /api/ingest consécutifs : ${monitorStateWrites} écriture(s) disque en ${burstMs} ms`);
+  } finally {
+    if (app1) await app1.close();
+    if (app2) await app2.close();
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});

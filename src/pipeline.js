@@ -38,6 +38,9 @@ class MonitorManager extends EventEmitter {
     this.activity = [];
     this.queue = [];
     this.drainPromise = null;
+    this.persistTimer = null;
+    this.persistDirty = false;
+    this.persistPromise = null;
 
     if (this.notifier && this.metrics) {
       this.notifier.on('delivered', ({ durationMs }) => {
@@ -90,27 +93,65 @@ class MonitorManager extends EventEmitter {
   }
 
   async persist() {
-    const boundedSeen = [...this.seen].slice(-20000);
-    this.seen = new Set(boundedSeen);
-    const prunedPrices = {};
-    for (const key of boundedSeen) {
-      if (Object.hasOwn(this.prices, key)) prunedPrices[key] = this.prices[key];
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
     }
-    this.prices = prunedPrices;
+    this.persistDirty = false;
 
-    await this.store.write('monitor-state', {
-      profiles: [...this.profiles.values()],
-      profileStates: Object.fromEntries(this.profileStates),
-      items: this.items,
-      rejectedItems: this.rejectedItems,
-      seen: boundedSeen,
-      prices: this.prices,
-      favorites: [...this.favorites],
-      activity: this.activity
-    }, { compact: true });
-    if (this.metrics) {
-      this.metrics.updateStorageBytes(await this.store.getStorageBytes());
+    const run = async () => {
+      const boundedSeen = [...this.seen].slice(-20000);
+      this.seen = new Set(boundedSeen);
+      const prunedPrices = {};
+      for (const key of boundedSeen) {
+        if (Object.hasOwn(this.prices, key)) prunedPrices[key] = this.prices[key];
+      }
+      this.prices = prunedPrices;
+
+      await this.store.write('monitor-state', {
+        profiles: [...this.profiles.values()],
+        profileStates: Object.fromEntries(this.profileStates),
+        items: this.items,
+        rejectedItems: this.rejectedItems,
+        seen: boundedSeen,
+        prices: this.prices,
+        favorites: [...this.favorites],
+        activity: this.activity
+      }, { compact: true });
+      if (this.metrics) {
+        this.metrics.updateStorageBytes(await this.store.getStorageBytes());
+      }
+    };
+
+    const next = (this.persistPromise || Promise.resolve()).then(run, run);
+    this.persistPromise = next;
+    try {
+      await next;
+    } finally {
+      if (this.persistPromise === next) this.persistPromise = null;
     }
+  }
+
+  schedulePersist(delayMs = 500) {
+    this.persistDirty = true;
+    if (this.persistTimer) return;
+    const waitMs = Math.max(0, Number(delayMs) || 0);
+    const timer = setTimeout(() => {
+      this.persistTimer = null;
+      if (this.persistDirty) {
+        this.persist().catch(err => this.logActivity('error', `Persistance différée: ${err.message}`));
+      }
+    }, waitMs);
+    if (typeof timer.unref === 'function') timer.unref();
+    this.persistTimer = timer;
+  }
+
+  async flushPersist() {
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
+    await this.persist();
   }
 
   activeSource() {
@@ -159,6 +200,10 @@ class MonitorManager extends EventEmitter {
   }
 
   stopAll() {
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
     for (const id of this.profiles.keys()) {
       clearTimeout(this.timers.get(id));
       this.timers.delete(id);
@@ -245,7 +290,7 @@ class MonitorManager extends EventEmitter {
     for (const profile of targets) {
       await this.enqueueBatch(list, profile, 'local-feed');
     }
-    await this.persist();
+    this.schedulePersist();
     this.emit('state');
     return { ingested: list.length, profiles: targets.length };
   }

@@ -419,6 +419,7 @@ test('Phase 21 : previewProfile évalue aussi les annonces récentes en mémoire
 
     const pv = await manager.previewProfile(custom.id);
     assert.ok(pv.samples.some(s => s.id === 'mem-custom-1' && s.status !== 'rejected'), 'previewProfile doit évaluer mem-custom-1 depuis la mémoire');
+    manager.stopAll();
   } finally {
     await fsp.rm(dir, { recursive: true, force: true });
   }

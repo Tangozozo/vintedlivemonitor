@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [1.3.3 — Phase 27] — 2026-12-29
+### Debounce de persistance sur `/api/ingest`
+- **Phase 27 (`33/33` phases validées)** :
+  - Ajout de `schedulePersist(delayMs = 500)` et `flushPersist()` avec sérialisation des écritures dans `src/pipeline.js`, appelés par `ingestLocal()`.
+  - Flush garanti à l'arrêt dans `close()` (`src/server.js`) et nettoyage du timer dans `stopAll()`.
+  - Test de rafale ajouté dans `test/load.test.js` : `100` appels `POST /api/ingest` consécutifs déclenchent `1` écriture disque en `156,49 ms` (`-99 %` d'I/O) sans aucune perte de données après redémarrage (`30/30` tests verts).
+
 ## [1.3.2 — Phase 22] — 2026-12-29
 ### Intelligence Métier & Écosystème
 - **Phase 22 (`AUD-19`)** :

@@ -1,7 +1,7 @@
 # ROADMAP — Vinted Monitor (Nightshade Edition)
 
 **Dossier projet :** `c:\Users\lovej\Documents\Moniteur vinted`  
-**Version actuelle :** `v1.3.0` · **Runtime :** Node.js >= 20 pur (zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
+**Version actuelle :** `v1.3.3` · **Runtime :** Node.js >= 20 pur (zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
 **Périmètre strict :** Lecture seule vis-à-vis de Vinted, aucun contournement anti-bot/CAPTCHA, aucun achat/message/offre automatique.
 
 ---
@@ -16,7 +16,7 @@
 | **Série IV — Fiabilité, Réseau & Windows** | `v1.1.2` | Timeouts `fetch`, Telegram 1024 car., validation `photo`, `req.destroy()`, concurrence `processQueue`, purge `prices`, `.tmp`, `START-WINDOWS.bat`, rotation backups | Phases 17 à 19 | **3 / 3 Terminées** |
 | **Série V — Accessibilité WCAG 2.2 & UX** | `v1.3.1` | Import clavier, focus trap modales, persistance `theme`/`sourceMode`, `previewProfile` enrichi | Phases 20 à 21 | **2 / 2 Validées** |
 | **Série VI — Intelligence Métier** | `v1.3.2` | Dictionnaire synonymes par profil, export comparables depuis favoris, connecteur exemple `/api/ingest` | Phase 22 | **1 / 1 Validée** |
-| **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **4 / 5 Validées** |
+| **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **5 / 5 Validées** |
 | **Série VIII — Refonte Visuelle Haut de Gamme** | `v1.3.0` | Audit visuel anti-slop, Design System Nightshade Vault, SVG vectoriels, dashboard centré annonces, responsive 4 tailles & motion | Phases 28 à 32 | **5 / 5 Validées** |
 
 ---
@@ -276,9 +276,9 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
 - **Priorité :** `moyenne`
 - **Tâches nécessaires :** Implémenter `schedulePersist()` dans `MonitorManager`, l'appeler dans `ingestLocal()`, flusher dans `close()`, ajouter un test de rafale `/api/ingest` dans `test/load.test.js`.
 - **Critères de validation :** `100` appels `/api/ingest` consécutifs déclenchent `<= 3` écritures disque sans aucune perte de données après `close()`.
-- **Résultat après optimisation :** À mesurer après implémentation.
-- **Gain mesuré :** À mesurer.
-- **Statut :** `à faire`
+- **Résultat après optimisation :** `100` appels `/api/ingest` consécutifs : `1` écriture disque en `156,49 ms`, `100` annonces intactes après redémarrage, `30/30` tests verts.
+- **Gain mesuré :** `100` → `1` écriture disque (**-99 %** d'I/O disque sous rafale).
+- **Statut :** `validé`
 
 ---
 
@@ -399,14 +399,14 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
   - **Ordinateur portable (`1280×800`) :** `overflowCount: 0`, `scrolledHorizontally: false`, `bodyWidth: 1265`, `mainWidth: 1209`.
   - **Tablette (`820×1024`) :** `scrolledHorizontally: false`, `bodyWidth: 805`, `mainWidth: 749` (carrousel horizontal confiné).
   - **Mobile (`390×844`) :** `scrolledHorizontally: false`, `bodyWidth: 375`, `mainWidth: 375`, `.toolbar` 2×2 + bouton pleine largeur, cartes 1 colonne.
-- **Prochaines améliorations prioritaires :** Phase 27 (debounce `schedulePersist` sur `/api/ingest`) et Phase 22 (dictionnaire de synonymes configurables par profil).
+- **Prochaines améliorations prioritaires :** Aucune phase restante dans la roadmap (**33/33** validées) ; les évolutions futures porteront sur l'ajout de connecteurs locaux autorisés ou de nouveaux comparables vérifiés.
 
 ---
 
 ## Protocole de vérification & Commandes (Windows)
 
 ```bat
-node --test                 :: Exécuter tous les tests automatisés (actuellement 28/28 verts)
+node --test                 :: Exécuter tous les tests automatisés (actuellement 30/30 verts)
 node scripts\diagnostic.js  :: Vérifier Node >= 20, droits data/, port 3002, config
 node scripts\backup.js backup   :: Créer une sauvegarde horodatée dans backups/
 node src\server.js          :: Démarrer le serveur sur http://127.0.0.1:3002
