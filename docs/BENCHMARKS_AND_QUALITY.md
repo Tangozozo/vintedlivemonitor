@@ -2,7 +2,7 @@
 
 > [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
 
-**Sources des mesures :** Exécutions locales réelles sur Windows (`win32`), Node.js `v24.22.0`, via [scripts/benchmark.js](../scripts/benchmark.js) et `node --test` ([QUALITY_REPORT.md](../QUALITY_REPORT.md), [PERFORMANCE_AUDIT.md](../PERFORMANCE_AUDIT.md)).  
+**Sources des mesures :** Exécutions locales réelles sur Windows (`win32`), Node.js `v24.22.0`, via [scripts/benchmark.js](../scripts/benchmark.js) et `node --test` ([ROADMAP.md](../ROADMAP.md)).  
 **Aucune donnée n'est extrapolée ou inventée.**
 
 ---
@@ -66,4 +66,4 @@ node --test
 node scripts\benchmark.js
 ```
 
-> **Note sur les concurrents :** Comme documenté dans [COMPETITOR_ANALYSIS.md](../COMPETITOR_ANALYSIS.md), aucun concurrent commercial ou open-source étudié n'a publié de benchmark indépendant reproductible (`inconnu`). Les mesures ci-dessus concernent uniquement le traitement local de notre application.
+> **Note sur les concurrents :** Comme documenté dans [COMPETITOR_ANALYSIS.md](COMPETITOR_ANALYSIS.md), aucun concurrent commercial ou open-source étudié n'a publié de benchmark indépendant reproductible (`inconnu`). Les mesures ci-dessus concernent uniquement le traitement local de notre application.

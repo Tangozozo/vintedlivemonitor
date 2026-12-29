@@ -103,13 +103,12 @@ node scripts\benchmark.js
 | **[Référence API](docs/API_REFERENCE.md)** | Les 23 routes HTTP & SSE, en-têtes CSRF/CSP, exemples JSON (`/api/ingest`, `preview`, `/api/comparables/export`) |
 | **[Scoring & Données](docs/SCORING_AND_DATA_MODEL.md)** | Diagramme `erDiagram`, barèmes Gunpla/MH/Lots/Limités/Custom, formules `estimateMargin` |
 | **[Sécurité & CGU](docs/SECURITY_AND_COMPLIANCE.md)** | Modèle de menace local, regex `redactSecrets`, `AntiBlockGuard`, respect CGU |
-| **[Design System](DESIGN_SYSTEM.md)** · **[Audit Visuel](DESIGN_AUDIT.md)** | Direction artistique « Nightshade Vault », tokens 60/30/10 & audit multi-viewports (`1440`/`1280`/`820`/`390px`) |
-| **[Audit Perf](PERFORMANCE_AUDIT.md)** · **[Benchmarks](BENCHMARKS.md)** · **[Détail Métriques](docs/BENCHMARKS_AND_QUALITY.md)** | Audit complet d'optimisation, gains chiffrés par phase et suite de charge reproductible |
+| **[Design System](docs/DESIGN_SYSTEM.md)** | Direction artistique « Nightshade Vault », tokens 60/30/10 & identités domaines (`1440`/`1280`/`820`/`390px`) |
+| **[Benchmarks & Qualité](docs/BENCHMARKS_AND_QUALITY.md)** | Mesures avant/après (`scripts/benchmark.js`), gains chiffrés par phase et couverture des `30/30` tests |
 | **[Opérations Windows](docs/OPERATIONS_WINDOWS.md)** | Lancement Windows, contournement `npm.ps1`, sauvegarde avec rotation (`--keep 10`), dépannage |
 | **[Roadmap](ROADMAP.md)** | Tableau de bord exécutif : **Phases 0–32 (`33 / 33` validées)** et matrice de traçabilité complète |
-| **[Veille concurrentielle](COMPETITOR_ANALYSIS.md)** | 8 références publiques datées (`2026-12-29`) & matrice comparative 13 critères |
-| **[Backlog d'innovation](FEATURE_BACKLOG.md)** | 11 idées évaluées pour Gunpla & Monster High (`P0`/`P1`/`P2`) |
-| **[Rapport qualité](QUALITY_REPORT.md)** · **[Changelog](CHANGELOG.md)** | Historique des audits mesurés et journal des versions (`v1.0.0` → `v1.3.3`) |
+| **[Veille concurrentielle](docs/COMPETITOR_ANALYSIS.md)** | 8 références publiques datées (`2026-12-29`) & matrice comparative 13 critères |
+| **[Changelog](CHANGELOG.md)** | Journal des versions (`v1.0.0` → `v1.3.3`) |
 
 ---
 
