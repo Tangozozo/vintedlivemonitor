@@ -72,7 +72,6 @@ body {
 }
 .skip-link:focus { left: 12px; }
 
-.is-hidden { display: none; }
 .sr-only {
   position: absolute;
   width: 1px;
@@ -270,6 +269,8 @@ a { color: inherit; }
 
 .toast { position: fixed; right: 18px; bottom: 18px; background: var(--panel-alt); border: 1px solid var(--hot); padding: 10px 14px; transform: translateY(150%); transition: transform 0.25s; z-index: 70; }
 .toast.show { transform: translateY(0); }
+
+.is-hidden, [hidden] { display: none; }
 
 @media (max-width: 960px) {
   .topbar { grid-template-columns: 1fr; }

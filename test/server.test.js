@@ -152,4 +152,7 @@ test('Phase 20 : accessibilité clavier (bouton import + focus trap + restaurati
   const js = await fsp.readFile(path.join(root, 'public', 'app.js'), 'utf8');
   assert.ok(html.includes('id="importProfilesBtn"'), 'Bouton import clavier manquant');
   assert.ok(js.includes('getFocusable') && js.includes('lastModalTrigger'), 'Focus trap / restauration focus manquants');
+
+  const css = await fsp.readFile(path.join(root, 'public', 'styles.css'), 'utf8');
+  assert.ok(css.lastIndexOf('.is-hidden') > css.lastIndexOf('.goth-btn'), '.is-hidden doit primer sur .goth-btn');
 });
