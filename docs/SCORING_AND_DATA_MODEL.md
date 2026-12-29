@@ -1,9 +1,9 @@
-# Modèle de Données, Scoring & Valorisation — Vinted Monitor (`v1.3.3`)
+# Modèle de Données, Scoring & Valorisation — Nightshade Ultimate Ascended (`v2.0.0`)
 
 > [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
 
 
-**Sources :** [src/classifier.js](../src/classifier.js), [src/valuation.js](../src/valuation.js), [src/profiles.js](../src/profiles.js).
+**Sources :** [src/classifier.js](../src/classifier.js), [src/valuation.js](../src/valuation.js), [src/profiles.js](../src/profiles.js), [src/database.js](../src/database.js), [src/localVision.js](../src/localVision.js).
 
 ---
 
@@ -119,3 +119,14 @@ Formules exactes :
 - `roi = (netProfit / acquisitionCost) * 100`
 - `spread = ((resalePrice - purchasePrice) / resalePrice) * 100`
 - `confidence = clamp(25 + min(comparableCount, 10) * 6, 25, 88)`
+
+---
+
+## 5. Base relationnelle SQLite WAL (`src/database.js`) & `LocalVision` (`src/localVision.js`)
+
+En complément des fichiers JSON, `Repository` (`data/nightshade.db`, schéma version 3, mode WAL) gère :
+- **Workflow & Dossier** : `listings` (`new` → `review` → `favorite` → `ignored` → `purchased` → `listed` → `sold`), `price_history`, `events`.
+- **Valorisation par comparables (`analyzeComparables`)** : table `comparables`, déduplication par titre+prix, filtrage des valeurs atypiques par écart absolu médian (`MAD * 3.5`), calcul de fourchette (`low`/`median`/`high`) et verdict (`insufficient` si `< 3` comparables, `weak`, `review`, `strong`).
+- **Registre financier réel** : table `financial_entries` avec synchronisation automatique du prix d'achat (`workflow:purchase`) et du prix de vente (`workflow:sale`), plus écritures manuelles et calcul du Net réel / ROI par objet et sur tout le portefeuille.
+- **Sanctuaire & Reconnaissance** : `reference_items` + `reference_photos` alimentés par confirmation humaine (`LocalVision.confirm()`), comparés par similarité textuelle (`textSimilarity`) et empreinte visuelle optionnelle.
+- **Centre de santé radar** : `radar_scans`, `query_health`, `radar_incidents` (alerte automatique dès 3 échecs ou 3 scans vides consécutifs).

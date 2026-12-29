@@ -1,4 +1,4 @@
-# Sécurité, Confidentialité & Conformité CGU — Vinted Monitor (`v1.3.3`)
+# Sécurité, Confidentialité & Conformité CGU — Nightshade Ultimate Ascended (`v2.0.0`)
 
 > [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
 
@@ -15,8 +15,8 @@
 | **Protection CSRF** | Jeton éphémère 48 caractères hexadécimaux (`crypto.randomBytes(24).toString('hex')`) exigé dans `X-CSRF-Token` + vérification stricte de `Origin` sur `POST` et `DELETE`. |
 | **Politique CSP & Anti-Clickjacking** | `script-src 'self'`, `style-src 'self'`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`. |
 | **Zéro exécution shell depuis les données** | Aucun `exec`/`spawn` n'est appelé avec les titres, descriptions ou URLs des annonces (contrairement aux anciennes versions v3). |
-| **Permissions & Atomicity** | `JsonStore` écrit les fichiers `.json` en mode `0o600` via fichier temporaire + `rename`. Sous Windows NTFS, `0o600` est ignoré par l'OS : utiliser une session Windows dédiée et/ou BitLocker/EFS pour protéger `data/notifications-config.json` et `cookies.json`. |
-| **Hygiène Git** | `.gitignore` exclut `data/`, `backups/`, `config.json`, `cookies.json`, `.env`, `.env.*`, `*.tmp`, `*.log`. |
+| **Permissions & Atomicity** | `JsonStore` écrit les fichiers `.json` en mode `0o600` via fichier temporaire + `rename` ; `Repository` (`node:sqlite` WAL) stocke la base locale dans `data/nightshade.db`. Sous Windows NTFS, `0o600` est ignoré par l'OS : utiliser une session Windows dédiée et/ou BitLocker/EFS pour protéger `data/`, `data/notifications-config.json` et `cookies.json`. |
+| **Hygiène Git** | `.gitignore` exclut `data/`, `backups/`, `config.json`, `cookies.json`, `cookies/`, `.env`, `.env.*`, `*.tmp`, `*.log`. |
 
 ---
 

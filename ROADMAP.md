@@ -1,7 +1,7 @@
 # ROADMAP — Vinted Monitor (Nightshade Edition)
 
 **Dossier projet :** `c:\Users\lovej\Documents\Moniteur vinted`  
-**Version actuelle :** `v1.3.3` · **Runtime :** Node.js >= 20 pur (zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
+**Version actuelle :** `v2.0.0` · **Runtime :** Node.js >= 22.5 pur (`node:sqlite`, zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
 **Périmètre strict :** Lecture seule vis-à-vis de Vinted, aucun contournement anti-bot/CAPTCHA, aucun achat/message/offre automatique.
 
 ---
@@ -18,6 +18,7 @@
 | **Série VI — Intelligence Métier** | `v1.3.2` | Dictionnaire synonymes par profil, export comparables depuis favoris, connecteur exemple `/api/ingest` | Phase 22 | **1 / 1 Validée** |
 | **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **5 / 5 Validées** |
 | **Série VIII — Refonte Visuelle Haut de Gamme** | `v1.3.0` | Audit visuel anti-slop, Design System Nightshade Vault, SVG vectoriels, dashboard centré annonces, responsive 4 tailles & motion | Phases 28 à 32 | **5 / 5 Validées** |
+| **Série IX — Fusion Nightshade Ultimate Ascended** | `v2.0.0` | Socle SQLite WAL (`node:sqlite`), `LocalVision` Sanctuaire, workflow 7 statuts, registre financier réel, `analyzeComparables`, santé radar, session `vinted-v4` & UI Nightshade Vault unifiée | Phase 33 | **1 / 1 Validée** |
 
 ---
 
@@ -399,14 +400,14 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
   - **Ordinateur portable (`1280×800`) :** `overflowCount: 0`, `scrolledHorizontally: false`, `bodyWidth: 1265`, `mainWidth: 1209`.
   - **Tablette (`820×1024`) :** `scrolledHorizontally: false`, `bodyWidth: 805`, `mainWidth: 749` (carrousel horizontal confiné).
   - **Mobile (`390×844`) :** `scrolledHorizontally: false`, `bodyWidth: 375`, `mainWidth: 375`, `.toolbar` 2×2 + bouton pleine largeur, cartes 1 colonne.
-- **Prochaines améliorations prioritaires :** Aucune phase restante dans la roadmap (**33/33** validées) ; les évolutions futures porteront sur l'ajout de connecteurs locaux autorisés ou de nouveaux comparables vérifiés.
+- **Prochaines améliorations prioritaires :** Aucune phase restante dans la roadmap (**34/34** validées) ; les évolutions futures porteront sur l'ajout de connecteurs locaux autorisés ou de nouveaux comparables vérifiés.
 
 ---
 
 ## Protocole de vérification & Commandes (Windows)
 
 ```bat
-node --test                 :: Exécuter tous les tests automatisés (actuellement 30/30 verts)
+node --test                 :: Exécuter tous les tests automatisés (actuellement 33/33 verts)
 node scripts\diagnostic.js  :: Vérifier Node >= 20, droits data/, port 3002, config
 node scripts\backup.js backup   :: Créer une sauvegarde horodatée dans backups/
 node src\server.js          :: Démarrer le serveur sur http://127.0.0.1:3002

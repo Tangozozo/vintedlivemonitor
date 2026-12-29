@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="Vinted Monitor — Nightshade Vault" width="100%" />
+<img src="docs/assets/banner.svg" alt="Nightshade Ultimate Ascended v2.0.0" width="100%" />
 
 # Vinted Monitor — Nightshade Ultimate Ascended (`v2.0.0`)
 
-**Moniteur local d’annonces Vinted, rapide, fiable et autonome en suivi de qualité — Node.js `>= 22.5` pur (`node:sqlite` intégré), zéro dépendance npm externe.**
+**Moniteur local d’annonces Vinted fusionnant le socle SQLite WAL de Nightshade OS V6.1 (Sanctuaire, Workflow, Registre financier, Centre de santé radar) avec la vélocité et le cockpit « Nightshade Vault » — Node.js `>= 22.5` pur (`node:sqlite`), zéro dépendance npm externe.**
 
 [![CI](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml)
 ![Node.js >= 22.5](https://img.shields.io/badge/Node.js-%3E%3D%2022.5%20(zero--dep)-339933)
@@ -18,23 +18,25 @@
 ---
 
 > [!IMPORTANT]
-> **Lecture seule stricte & respect des CGU Vinted :** ce logiciel n'effectue **aucun achat, message, offre ou réservation automatique**, et **aucun contournement de CAPTCHA ou blocage**. En cas de réponse `401`/`403`/`429` ou de marqueur anti-bot, `AntiBlockGuard` suspend automatiquement la source concernée.
+> **Lecture seule stricte & respect des CGU Vinted :** ce logiciel n'effectue **aucun achat, message, offre ou réservation automatique**, et **aucun contournement de CAPTCHA ou blocage**. En l'absence de session (`requireCookies`) ou en cas de réponse `401`/`403`/`429` ou de marqueur anti-bot, `AntiBlockGuard` suspend automatiquement la source concernée.
 
 > [!TIP]
-> **Prêt à l'emploi sur Windows :** aucune installation `npm install` requise. Double-cliquez sur **[START-WINDOWS.bat](START-WINDOWS.bat)** (attente `/health` intégrée avant ouverture du navigateur) ou lancez `node src\server.js` puis ouvrez `http://127.0.0.1:3002`.
+> **Prêt à l'emploi sur Windows :** aucune installation `npm install` requise (Node.js `>= 22.5`). Double-cliquez sur **[START-WINDOWS.bat](START-WINDOWS.bat)** (attente `/health` intégrée avant ouverture du navigateur) ou lancez `node src\server.js` puis ouvrez `http://127.0.0.1:3002`.
 
 ---
 
-## Fonctionnalités clés (`v1.3.3`)
+## Fonctionnalités clés (`v2.0.0`)
 
 | Domaine | Capacités implémentées & vérifiées |
 |---|---|
-| **Multi-profils simultanés** | **Gunpla / Gundam** (grades `MGEX`..`SD`, réf., `P-Bandai`, scellé vs monté/peint/custom avec négations FR), **Monster High** (25+ personnages, `G1`/`G2`/`G3`, collections, NRFB, défauts avec frontières `\b`), **Lots & Débarras**, **Éditions limitées**, et **Profils personnalisés** (CRUD + Export/Import JSON). |
-| **Filtrage fin, Synonymes & Aperçu** | Mots-clés inclus/exclus, **synonymes configurables par profil** (`mh → monster high`, `rx78 → rx-78`, `verka → ver.ka`), **vendeurs bloqués**, marques, tailles, états, pays, prix min/max (option incluant frais acheteur), **aperçu à blanc** (`previewProfile`) sur les annonces récentes en mémoire + jeu simulé. |
-| **Pipeline haute vélocité & Résilience** | File asynchrone découplée, index `O(1)` (`itemsByKey`), déduplication persistante (`profileId:itemId`, bornée à `20 000`), **historique complet des prix**, **quarantaine des 100 derniers rejets repêchables**, **debounce de persistance `/api/ingest`** (`500 ms` + flush `close()`), reprise automatique après redémarrage. |
-| **Score explicable & Valorisation** | Détail point par point (`<details>`), niveau de confiance, statut `uncertain` si infos insuffisantes, retour **👍 Pertinent / ⚑ Non pertinent**, **export comparables JSON** depuis favoris/retours pertinents (`GET /api/comparables/export`), marge calculée uniquement si référence fiable. |
-| **Notifications non bloquantes** | Locales (SSE incrémentale + navigateur), **Discord** webhook et **Telegram** Bot API (troncature `<= 1020` car., timeouts `15 s`), concurrence bornée (`4`), file bornée (`500`), **mode prioritaire vs digest regroupé** et rédaction stricte des secrets (`redactSecrets`). |
-| **Nightshade Vault & WCAG 2.2 AA** | Direction artistique **Nightshade Vault** (couches 60/30/10, signatures chromatiques par domaine, `tabular-nums`, fallback image CSP-safe), **3 thèmes persistés** (`Nightshade Y2K`, `Crypte Minimal`, `Contraste Élevé`), **0 `style=` inline**, focus trap modales, navigation clavier complète, vérifié sur `1440`/`1280`/`820`/`390px`. |
+| **Socle SQLite WAL (`node:sqlite`)** | Persistance relationnelle complète (`data/nightshade.db`) : `listings`, `price_history`, `comparables`, `financial_entries`, `reference_items`, `radar_scans`, `query_health`, `radar_incidents` — insertions par lot en transaction unique (`saveListingsBatch`) et sauvegarde atomique `POST /api/backup`. |
+| **Multi-profils simultanés** | **Gunpla / Gundam** (grades `MGEX`..`SD`, réf., `P-Bandai`, négations FR), **Monster High** (25+ personnages, `G1`/`G2`/`G3`, NRFB, défauts `\b`), **Lots & Débarras**, **Éditions limitées**, et **Profils personnalisés** (CRUD + Export/Import JSON + synonymes configurables). |
+| **Dossier & Workflow complet** | Modale `#detailModal` sur chaque annonce : transitions `new → review → favorite → ignored → purchased → listed → sold`, notes personnelles, prix d'achat/vente et historique complet des prix. |
+| **Registre financier & Valorisation** | Calcul de marge explicable (`estimateMargin`), analyse robuste de comparables avec filtrage des valeurs atypiques MAD (`analyzeComparables`), écritures manuelles et automatiques, **Net réel & ROI portefeuille**. |
+| **Sanctuaire & Reconnaissance locale** | `LocalVision` (`src/localVision.js`) : similarité textuelle + empreinte visuelle optionnelle, confirmation humaine des modèles de référence (`#sanctuaryModal`). |
+| **Centre de santé radar & Session** | Suivi par requête (`query_health`, `radar_incidents`, `radar_scans`) dans `#healthModal` ; chargeur de cookies `cookies.json` / `cookies/cookies*.json` + script manuel [scripts/auth.js](scripts/auth.js) + `POST /api/sources/reload-cookies`. |
+| **Pipeline haute vélocité & Notifications** | Index `O(1)` (`itemsByKey`), déduplication persistante (`20 000`), quarantaine `100` rejets repêchables, debounce `/api/ingest` (`500 ms` + flush `close()`), SSE incrémentale, Discord/Telegram/Local non bloquants (`concurrency = 4`). |
+| **Nightshade Vault & WCAG 2.2 AA** | Couches 60/30/10, signatures chromatiques par domaine, `tabular-nums`, fallback image CSP-safe, **3 thèmes persistés**, **0 `style=` inline**, focus trap sur les 6 modales, vérifié sur `1440`/`1280`/`820`/`390px`. |
 
 ---
 
@@ -42,42 +44,41 @@
 
 ```mermaid
 flowchart LR
-  S["Sources (Vinted / /api/ingest / Simulateur)"] --> G["AntiBlockGuard (401/403/429/CAPTCHA)"]
+  S["Sources (Vinted + cookies / /api/ingest / Simulateur)"] --> G["AntiBlockGuard (AUTH / 403 / 429 / CAPTCHA)"]
   G --> Q["File asynchrone (index O(1))"]
   Q --> N["Normalisation & Déduplication (20k borné)"]
   N --> C["Classifieurs + Synonymes + Cache Regex (512)"]
   C -->|Rejeté| R["Quarantaine repêchable (100)"]
-  C -->|Retenu / Incertain| V["Score explicable & Valorisation"]
-  V --> SSE["SSE incrémentale immédiate"]
-  V --> ST["JsonStore compact (0o600 + debounce 500ms)"]
-  V --> NOT["Discord / Telegram / Local (concurrence 4, non bloquant)"]
-  Q --> M["MetricsCollector (p50/p95/p99) & Auto-Audit"]
+  C -->|Retenu / Incertain| L["LocalVision & Valorisation"]
+  L --> DB["SQLite WAL (saveListingsBatch) + JsonStore debounce"]
+  L --> SSE["SSE incrémentale immédiate"]
+  L --> NOT["Discord / Telegram / Local (concurrence 4, non bloquant)"]
+  Q --> M["MetricsCollector + Santé Radar (query_health / incidents)"]
 ```
 
 ---
 
 ## Performances mesurées
 
-Mesures réelles reproductibles sur Windows (`win32`, Node.js `v24.22.0`) via [scripts/benchmark.js](scripts/benchmark.js) et [test/load.test.js](test/load.test.js) :
+Mesures réelles reproductibles sur Windows (`win32`, Node.js `v24.22.0`) via [scripts/benchmark.js](scripts/benchmark.js) et [test/load.test.js](test/load.test.js) avec **SQLite WAL + LocalVision actifs** (`v2.0.0`) :
 
 ```mermaid
 xychart-beta
-  title "Gain mesuré Série VII (ms, plus bas = meilleur)"
-  x-axis ["1 000 annonces", "1 000 (50% doublons)", "10 000 annonces", "20 annonces + webhook 40ms (affichage)"]
-  y-axis "Millisecondes (ms)" 0 --> 950
-  bar [72.20, 28.12, 621.64, 941.42]
-  bar [46.35, 18.01, 377.04, 1.21]
+  title "Benchmarks v2.0.0 avec SQLite WAL + LocalVision (ms, plus bas = meilleur)"
+  x-axis ["100 annonces", "1 000 annonces", "1 000 (50% doublons)", "20 + webhook 40ms (affichage)", "Redémarrage 20k seen"]
+  y-axis "Millisecondes (ms)" 0 --> 110
+  bar [16.50, 97.46, 38.66, 2.35, 23.49]
 ```
 
-| Scénario mesuré | Avant | Après (`v1.2.0` / `v1.3.3`) | Gain réel |
-|---|---|---|---|
-| **1 000 annonces** (`scripts/benchmark.js`) | `72,20 ms` (p95 `69 ms`) | **`46,35 ms`** (p95 `44 ms`, `21 575/s`) | **`-35,8 %`** |
-| **1 000 annonces (50 % doublons)** | `28,12 ms` | **`18,01 ms`** (`55 525/s`) | **`-36,0 %`** |
-| **10 000 annonces** (cache regex borné) | `621,64 ms` | **`377,04 ms`** (`26 522/s`) | **`-39,3 %`** |
-| **20 annonces + webhook lent 40 ms (affichage)** | `941,42 ms` (p95 `895 ms`) | **`1,21 ms`** (p95 `1 ms`) | **`-99,9 %` (`778×`)** |
-| **100 appels `POST /api/ingest` en rafale** (Phase 27) | `100` écritures disque | **`1` écriture disque** en `156,46 ms` | **`-99 %` I/O disque** |
-| **Redémarrage gros historique** (`20k seen` + `600 items`) | — | **`12,89 ms`** | Démarrage instantané |
-| **Suite de tests (`node --test`)** | `16 / 16` | **`30 / 30` verts** en `933,04 ms` | `0` échec, `0` skipped |
+| Scénario mesuré (`v2.0.0` avec SQLite WAL + LocalVision) | Durée mesurée | Débit / Latence p95 |
+|---|---|---|
+| **100 annonces** (`scripts/benchmark.js`) | **`16,50 ms`** | `6 061/s` · p95 `13 ms` |
+| **1 000 annonces** (`saveListingsBatch` transactionnel) | **`97,46 ms`** | `10 261/s` · p95 `76 ms` |
+| **1 000 annonces (50 % doublons)** | **`38,66 ms`** | `25 867/s` · p95 `28 ms` |
+| **10 000 annonces** | **`918,01 ms`** | `10 893/s` · p95 `678 ms` |
+| **20 annonces + webhook lent 40 ms (affichage)** | **`2,35 ms`** | `8 511/s` · livraison `249,61 ms` |
+| **Redémarrage gros historique** (`20k seen` + `600 items`) | **`23,49 ms`** | Démarrage quasi instantané |
+| **Suite de tests (`node --test`)** | **`1 306,08 ms`** | **`33 / 33` tests verts** (`0` échec) |
 
 <details>
 <summary>Reproduire les benchmarks et les tests localement</summary>
@@ -95,34 +96,35 @@ node scripts\benchmark.js
 
 | Guide | Contenu détaillé |
 |---|---|
-| **[Architecture](docs/ARCHITECTURE.md)** | Diagrammes Mermaid (architecture, séquence 6 étapes, états profil), inventaire des 10 modules `src/*.js` |
-| **[Référence API](docs/API_REFERENCE.md)** | Les 23 routes HTTP & SSE, en-têtes CSRF/CSP, exemples JSON (`/api/ingest`, `preview`, `/api/comparables/export`) |
-| **[Scoring & Données](docs/SCORING_AND_DATA_MODEL.md)** | Diagramme `erDiagram`, barèmes Gunpla/MH/Lots/Limités/Custom, formules `estimateMargin` |
-| **[Sécurité & CGU](docs/SECURITY_AND_COMPLIANCE.md)** | Modèle de menace local, regex `redactSecrets`, `AntiBlockGuard`, respect CGU |
-| **[Design System](docs/DESIGN_SYSTEM.md)** | Direction artistique « Nightshade Vault », tokens 60/30/10 & identités domaines (`1440`/`1280`/`820`/`390px`) |
-| **[Benchmarks & Qualité](docs/BENCHMARKS_AND_QUALITY.md)** | Mesures avant/après (`scripts/benchmark.js`), gains chiffrés par phase et couverture des `30/30` tests |
-| **[Opérations Windows](docs/OPERATIONS_WINDOWS.md)** | Lancement Windows, contournement `npm.ps1`, sauvegarde avec rotation (`--keep 10`), dépannage |
-| **[Roadmap](ROADMAP.md)** | Tableau de bord exécutif : **Phases 0–32 (`33 / 33` validées)** et matrice de traçabilité complète |
+| **[Architecture](docs/ARCHITECTURE.md)** | Diagrammes Mermaid, inventaire des 12 modules `src/*.js` (dont `database.js` et `localVision.js`) |
+| **[Référence API](docs/API_REFERENCE.md)** | Les 34 routes HTTP & SSE (dont Dossier, Workflow, Comparables, Finance, Sanctuaire, Santé, Backup, Reload cookies) |
+| **[Scoring & Données](docs/SCORING_AND_DATA_MODEL.md)** | Modèle relationnel SQLite WAL, barèmes Gunpla/MH/Lots/Limités/Custom, `estimateMargin` & `analyzeComparables` |
+| **[Sécurité & CGU](docs/SECURITY_AND_COMPLIANCE.md)** | Modèle de menace local, `redactSecrets`, `AntiBlockGuard`, `requireCookies`, hygiène `cookies/` |
+| **[Design System](docs/DESIGN_SYSTEM.md)** | Direction artistique « Nightshade Vault », tokens 60/30/10, 6 modales WCAG 2.2 AA & 4 viewports |
+| **[Benchmarks & Qualité](docs/BENCHMARKS_AND_QUALITY.md)** | Mesures comparatives `v1.3.3` vs `v2.0.0`, couverture des `33/33` tests sur 6 suites |
+| **[Opérations Windows](docs/OPERATIONS_WINDOWS.md)** | Lancement Windows (`Node >= 22.5`), contournement `npm.ps1`, sauvegarde SQLite & JSON, session `scripts/auth.js` |
+| **[Roadmap](ROADMAP.md)** | Tableau de bord exécutif : **Phases 0–33 (`34 / 34` validées)** et matrice de traçabilité complète |
 | **[Veille concurrentielle](docs/COMPETITOR_ANALYSIS.md)** | 8 références publiques datées (`2026-12-29`) & matrice comparative 13 critères |
-| **[Changelog](CHANGELOG.md)** | Journal des versions (`v1.0.0` → `v1.3.3`) |
+| **[Changelog](CHANGELOG.md)** | Journal des versions (`v1.0.0` → `v2.0.0`) |
 
 ---
 
 ## Démarrage rapide (Windows)
 
-1. Prérequis : **Node.js `>= 20`** (`node --version`).
+1. Prérequis : **Node.js `>= 22.5`** (`node --version`, requis pour `node:sqlite`).
 2. Optionnel : copier `config.example.json` vers `config.json` (exclu de Git via `.gitignore`).
 3. Double-cliquer sur **[START-WINDOWS.bat](START-WINDOWS.bat)** ou exécuter `node src\server.js`, puis ouvrir <http://127.0.0.1:3002>.
 
 <details>
-<summary>Toutes les commandes utiles (Tests, Benchmarks, Diagnostic, Sauvegarde, Ingestion)</summary>
+<summary>Toutes les commandes utiles (Tests, Benchmarks, Diagnostic, Sauvegarde, Session, Ingestion)</summary>
 
 ```bat
-node --test                    :: Exécuter les 30 tests automatisés
+node --test                    :: Exécuter les 33 tests automatisés
 node scripts\benchmark.js      :: Exécuter les 7 scénarios de benchmark reproductibles
-node scripts\diagnostic.js     :: Diagnostic local (Node, droits data/, port 3002, config)
+node scripts\diagnostic.js     :: Diagnostic local (Node >= 22.5, data/, port 3002, config, cookies)
 node scripts\backup.js backup  :: Sauvegarder data/ et config.json dans backups/ (rotation 10 max)
 node scripts\backup.js restore :: Restaurer la dernière sauvegarde
+node scripts\auth.js           :: Connexion manuelle optionnelle Vinted (Playwright si installé)
 node scripts\ingest-example.js :: Exemple d'ingestion locale autorisée vers POST /api/ingest
 ```
 
@@ -132,7 +134,7 @@ node scripts\ingest-example.js :: Exemple d'ingestion locale autorisée vers POS
 
 ## Limites réelles des sources Vinted
 
-1. **Absence d’API publique officielle Vinted** : `VintedCatalogSource` interroge le catalogue web en lecture seule.
+1. **Absence d’API publique officielle Vinted** : `VintedCatalogSource` interroge le catalogue web en lecture seule et exige une session (`cookies.json` ou `cookies/cookies*.json`) avant tout appel réseau (`requireCookies`).
 2. **Restrictions et anti-bot** : sur HTTP `401`, `403`, `429` ou page anti-bot (`Cloudflare`, `DataDome`, `CAPTCHA`), **`AntiBlockGuard` suspend immédiatement la source** sans aucun contournement.
 3. **Couverture non exhaustive** : en raison des délais respectueux (plancher 30 s, 90–180 s par défaut, pause nocturne 1h–8h), aucune couverture temps réel à 100 % n’est promise.
 4. **Alternative locale (`POST /api/ingest`)** : permet d’alimenter le pipeline avec des alertes ou flux autorisés sans dépendre du polling Vinted. Un exemple prêt à l’emploi est fourni dans [scripts/ingest-example.js](scripts/ingest-example.js).

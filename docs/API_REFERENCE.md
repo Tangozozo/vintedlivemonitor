@@ -1,4 +1,4 @@
-# Référence API HTTP & SSE — Vinted Monitor (`v1.3.3`)
+# Référence API HTTP & SSE — Nightshade Ultimate Ascended (`v2.0.0`)
 
 > [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
 
@@ -35,6 +35,9 @@ En-têtes appliqués sur `GET /` :
 | `GET` | `/api/stream` | Flux temps réel Server-Sent Events | Événements `state`, `item`, `notification`, `notification-error`, `: ping` (20 s) |
 | `GET` | `/api/metrics` | Métriques et 20 derniers audits | `{ metrics, history }` |
 | `GET` | `/api/audit` | Dernier audit et historique | `{ latest, history }` |
+| `GET` | `/api/listings/:profileId/:id` | Dossier complet d'une annonce (prix, événements, comparables, finance, valorisation) | Objet dossier |
+| `GET` | `/api/references` | Liste des modèles confirmés dans le Sanctuaire (ou `/api/references/:profileId`) | `[...]` |
+| `GET` | `/api/reliability` | Santé du radar, incidents et derniers scans (ou `/api/reliability/:profileId`) | `{ status, successRate, queries, incidents, recentScans }` |
 | `GET` | `/api/export.csv` | Export CSV UTF-8 BOM des annonces | Fichier `vinted-monitor-<ts>.csv` |
 | `GET` | `/api/profiles/export` | Export JSON de tous les profils | Fichier `vinted-profiles-<ts>.json` |
 | `GET` | `/api/comparables/export` | Export JSON des comparables issus des favoris & retours pertinents | Fichier `vinted-comparables-<ts>.json` |
@@ -62,6 +65,12 @@ En-têtes appliqués sur `GET /` :
 | `POST` | `/api/items/:id/favorite` | Ajoute/retire un favori | `{ "profileId": "gunpla" }` |
 | `POST` | `/api/items/:id/feedback` | Retour `relevant` ou `misclassified` | `{ "profileId": "gunpla", "verdict": "relevant" \| "misclassified", "note"?: "..." }` |
 | `POST` | `/api/rejected/:id/rescue` | Repêche une annonce rejetée par erreur | `{ "profileId": "gunpla" }` |
+| `POST` | `/api/sources/reload-cookies` | Recharge à chaud `cookies.json` / `cookies/cookies*.json` | `{}` |
+| `POST` | `/api/backup` | Crée une sauvegarde SQLite atomique (`data/backups/`) avec rotation (10 max) | `{}` |
+| `POST` | `/api/listings/:profileId/:id/workflow` | Met à jour le workflow (`new`, `review`, `favorite`, `ignored`, `purchased`, `listed`, `sold`) | `{ status, purchasePrice?, salePrice?, notes? }` |
+| `POST` | `/api/listings/:profileId/:id/comparables` | Ajoute un comparable à l'annonce (`.../comparables/:compId/delete` pour supprimer) | `{ title, price, source?, similarity? }` |
+| `POST` | `/api/listings/:profileId/:id/financial` | Ajoute une écriture financière manuelle (`.../financial/:entryId/delete` pour supprimer) | `{ direction: "expense" \| "income", label, amount }` |
+| `POST` | `/api/listings/:profileId/:id/confirm-reference` | Confirme le modèle dans le Sanctuaire (`LocalVision`) | `{ label, productCode?, aliases? }` |
 
 ---
 

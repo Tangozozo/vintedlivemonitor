@@ -1,9 +1,9 @@
-# Architecture Technique — Vinted Monitor (`v1.3.3`)
+# Architecture Technique — Nightshade Ultimate Ascended (`v2.0.0`)
 
 > [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
 
 
-**Source de vérité :** Code exécutable dans `src/`, `public/`, `scripts/` et `test/` (Node.js `>= 20`, testé sur `v24.22.0`, zéro dépendance npm externe).
+**Source de vérité :** Code exécutable dans `src/`, `public/`, `scripts/` et `test/` (Node.js `>= 22.5` avec `node:sqlite`, testé sur `v24.22.0`, zéro dépendance npm externe).
 
 ---
 
@@ -125,10 +125,12 @@ stateDiagram-v2
 
 | Fichier | Responsabilité | Symboles exportés |
 |---|---|---|
-| [src/server.js](../src/server.js) | Serveur HTTP `127.0.0.1:3002`, flux SSE `/api/stream`, routes REST, CSRF/CSP, export CSV/JSON | `createApp(options)` |
-| [src/pipeline.js](../src/pipeline.js) | Orchestration multi-profils, file asynchrone, déduplication, `priceHistory`, quarantaine `rejectedItems`, `previewProfile`, `rescueRejected` | `MonitorManager` |
+| [src/server.js](../src/server.js) | Serveur HTTP `127.0.0.1:3002`, flux SSE `/api/stream`, 34 routes REST, CSRF/CSP, export CSV/JSON, backup DB | `createApp(options)` |
+| [src/pipeline.js](../src/pipeline.js) | Orchestration multi-profils, file asynchrone, déduplication, `priceHistory`, quarantaine `rejectedItems`, `previewProfile`, `rescueRejected`, synchro SQLite | `MonitorManager` |
+| [src/database.js](../src/database.js) | Persistance relationnelle SQLite WAL (`node:sqlite`) : `listings`, comparables, écritures financières, Sanctuaire, santé radar, `saveListingsBatch` | `Repository`, `STATUSES`, `TRANSITIONS`, `quantile` |
+| [src/localVision.js](../src/localVision.js) | Reconnaissance locale par similarité textuelle + empreinte visuelle optionnelle et confirmation humaine | `LocalVision`, `VisualHasher`, `textSimilarity`, `hammingDistance`, `hashSimilarity`, `attributeLabel` |
 | [src/classifier.js](../src/classifier.js) | Normalisation, filtres communs (`blockedSellers`, `maxPriceIncludesBuyerFee`), classifieurs Gunpla/MH/Lots/Limités/Custom | `normalizeListing`, `classifyItem` |
-| [src/valuation.js](../src/valuation.js) | Calcul de marge nette, ROI, spread, niveau de confiance et hypothèses (retourne `null` sans comparable fiable) | `estimateMargin` |
+| [src/valuation.js](../src/valuation.js) | Calcul de marge nette (`estimateMargin`), analyse robuste de comparables avec filtrage MAD (`analyzeComparables`) | `estimateMargin`, `estimateNet`, `analyzeComparables`, `quantile`, `uniqueComparables` |
 | [src/sources.js](../src/sources.js) | Connecteurs passifs lecture seule et garde-fou anti-blocage | `AntiBlockGuard`, `VintedCatalogSource`, `LocalFeedSource`, `SimulatorSource`, `SAMPLE_ITEMS`, `BLOCK_MARKERS` |
 | [src/notifier.js](../src/notifier.js) | File d'envoi asynchrone local/Discord/Telegram, mode prioritaire vs digest, taux de livraison | `Notifier` |
 | [src/metrics.js](../src/metrics.js) | Métriques temps réel par étape, taux de précision, auto-audit et détection de régressions | `MetricsCollector` |
@@ -140,6 +142,6 @@ stateDiagram-v2
 
 ## 5. Choix d'architecture clés
 
-1. **Zéro dépendance npm externe** : fonctionne directement avec Node.js `>= 20` (`node:http`, `node:fs/promises`, `node:crypto`, `node:events`, `node:test`, `fetch` natif). Ce choix évite toute installation de paquets tiers et contourne le blocage Windows de `npm.ps1`.
-2. **Écritures JSON atomiques (`JsonStore`)** : chaque écriture passe par une file séquentielle par nom de fichier, écrit dans `<fichier>.<pid>.<ts>.tmp` en mode `0o600`, puis effectue un `rename` atomique.
+1. **Zéro dépendance npm externe** : fonctionne directement avec Node.js `>= 22.5` (`node:http`, `node:sqlite`, `node:fs/promises`, `node:crypto`, `node:events`, `node:test`, `fetch` natif). Ce choix évite toute installation de paquets tiers et contourne le blocage Windows de `npm.ps1`.
+2. **Stockage hybride SQLite WAL + JSON atomique** : `Repository` (`data/nightshade.db`) stocke en transaction unique les annonces, l'historique des prix, les comparables, le registre financier, le Sanctuaire et la santé radar ; `JsonStore` assure la persistance atomique (`0o600`, `.tmp` + `rename`, debounce `500 ms` sur `/api/ingest`) de l'état moteur et des préférences.
 3. **Distribution triangulaire et pause nocturne** : `randomTriangular(minDelayMs, maxDelayMs)` privilégie le centre de l'intervalle (plancher strict `30000 ms`, défaut `90000–180000 ms`), et `isNightHour()` impose un délai minimal de `300000 ms` (5 min) entre `1h` et `8h` si `nightPause.enabled` est actif.
