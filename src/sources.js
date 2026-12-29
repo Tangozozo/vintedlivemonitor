@@ -87,24 +87,34 @@ class AntiBlockGuard {
 }
 
 class VintedCatalogSource {
-  constructor(root, { fetchImpl = globalThis.fetch, guard = new AntiBlockGuard(), timeoutMs = 15000 } = {}) {
+  constructor(root, { fetchImpl = globalThis.fetch, guard = new AntiBlockGuard(), timeoutMs = 15000, requireCookies } = {}) {
     this.id = 'vinted-catalog';
     this.label = 'Catalogue public Vinted (lecture seule)';
     this.root = root;
     this.fetch = fetchImpl;
     this.guard = guard;
     this.timeoutMs = timeoutMs;
+    this.requireCookies = requireCookies ?? (fetchImpl === globalThis.fetch);
     this.cookies = [];
   }
 
   async loadCookies() {
     const candidates = [path.join(this.root, 'cookies.json')];
+    try {
+      const files = await fsp.readdir(path.join(this.root, 'cookies'));
+      for (const file of files.filter(x => /^cookies.*\.json$/i.test(x))) {
+        candidates.push(path.join(this.root, 'cookies', file));
+      }
+    } catch {
+      // Dossier cookies/ optionnel
+    }
     for (const candidate of candidates) {
       try {
         const parsed = JSON.parse(await fsp.readFile(candidate, 'utf8'));
         const list = Array.isArray(parsed) ? parsed : parsed?.cookies;
         if (Array.isArray(list) && list.length) {
           this.cookies = list;
+          if (this.guard.lastStatus === 'auth_required') this.guard.recordSuccess();
           return list.length;
         }
       } catch {
@@ -131,10 +141,23 @@ class VintedCatalogSource {
   }
 
   async fetchSearch(query, { perPage = 40, signal } = {}) {
+    if (this.guard.isSuspended() && this.guard.lastStatus === 'auth_required') {
+      await this.loadCookies();
+    }
     if (this.guard.isSuspended()) {
       const err = new Error(this.guard.reason || 'Source suspendue');
       err.code = 'SUSPENDED';
       throw err;
+    }
+    if (this.requireCookies && !this.cookies.length) {
+      await this.loadCookies();
+      if (!this.cookies.length) {
+        const msg = 'Session Vinted absente : copie ton cookies.json (ou dossier cookies/) depuis ton ancien Nightshade dans la racine du projet, ou lance node scripts/auth.js.';
+        this.guard.recordFailure('AUTH', msg);
+        const err = new Error(msg);
+        err.code = 'AUTH';
+        throw err;
+      }
     }
     const url = new URL('https://www.vinted.fr/api/v2/catalog/items');
     url.searchParams.set('page', '1');

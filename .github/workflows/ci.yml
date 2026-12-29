@@ -38,6 +38,7 @@ jobs:
           node --check src/pipeline.js
           node --check src/server.js
           node --check public/app.js
+          node --check scripts/auth.js
           node --check scripts/diagnostic.js
           node --check scripts/backup.js
           node --check scripts/benchmark.js

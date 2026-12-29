@@ -306,6 +306,13 @@ async function createApp(options = {}) {
       return sendJson(res, 200, fullState());
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/sources/reload-cookies') {
+      const loaded = await vintedSource.loadCookies();
+      manager.logActivity('source', loaded > 0 ? `Session Vinted rechargée (${loaded} cookies)` : 'Aucun fichier cookies.json détecté');
+      broadcast('state', fullState());
+      return sendJson(res, 200, { loaded });
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/theme') {
       const payload = await readBody(req);
       if (['nightshade-y2k', 'crypt-minimal', 'high-contrast'].includes(payload.theme)) {

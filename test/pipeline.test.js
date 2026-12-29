@@ -424,3 +424,39 @@ test('Phase 21 : previewProfile évalue aussi les annonces récentes en mémoire
     await fsp.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('Session Nightshade vinted-v4 : requireCookies bloque avant HTTP et charge cookies/cookies*.json', async () => {
+  const dir = await makeTempDir();
+  try {
+    let fetchCalled = 0;
+    let sentCookie = '';
+    const source = new VintedCatalogSource(dir, {
+      requireCookies: true,
+      fetchImpl: async (_url, opts) => {
+        fetchCalled += 1;
+        sentCookie = opts?.headers?.Cookie || '';
+        return new Response(JSON.stringify({ items: [{ id: '9001', title: 'Bandai MG Gundam', price: { amount: '50' } }] }), { status: 200 });
+      }
+    });
+
+    // 1. Sans cookies.json -> erreur AUTH immédiate sans appel réseau
+    await assert.rejects(() => source.fetchSearch('gunpla'), /Session Vinted absente/i);
+    assert.equal(fetchCalled, 0);
+    assert.equal(source.guard.lastStatus, 'auth_required');
+
+    // 2. Dépôt de cookies/cookies-vinted.json (format vinted-v4) -> rechargement automatique + reset guard
+    await fsp.mkdir(path.join(dir, 'cookies'), { recursive: true });
+    await fsp.writeFile(
+      path.join(dir, 'cookies', 'cookies-vinted.json'),
+      JSON.stringify([{ name: '_vinted_fr_session', value: 'demo_sess' }]),
+      'utf8'
+    );
+    const items = await source.fetchSearch('gunpla');
+    assert.equal(fetchCalled, 1);
+    assert.equal(sentCookie, '_vinted_fr_session=demo_sess');
+    assert.equal(items.length, 1);
+    assert.equal(source.guard.lastStatus, 'ok');
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
