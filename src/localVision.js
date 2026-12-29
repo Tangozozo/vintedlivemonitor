@@ -113,10 +113,45 @@ class LocalVision {
   constructor(repository, options = {}) {
     this.repository = repository;
     this.hasher = options.hasher || new VisualHasher();
+    this.refCache = new Map();
+  }
+
+  getCachedReferences(side) {
+    if (!this.repository) return [];
+    if (!this.refCache.has(side)) {
+      this.refCache.set(side, this.repository.getReferences(side));
+    }
+    return this.refCache.get(side);
+  }
+
+  invalidateCache(side = null) {
+    if (side) this.refCache.delete(side);
+    else this.refCache.clear();
+  }
+
+  inspectSyncFallback(side, item, ruleAnalysis = {}, hasRefs = false) {
+    const fallback = attributeLabel(side, ruleAnalysis.attributes || item.attributes);
+    const baseConf = Number(ruleAnalysis.confidence ?? item.confidence ?? 50);
+    const confidence = Math.round(clamp(fallback ? baseConf * 0.72 : baseConf * 0.45, 0, 79));
+    return {
+      label: fallback || 'Modèle non identifié',
+      confidence,
+      status: confidence >= 65 ? 'review' : 'unknown',
+      method: 'règles locales spécialisées',
+      referenceId: null,
+      signals: [
+        ...((ruleAnalysis.tags || item.tags || []).map(tag => `Motif détecté : ${tag}`)),
+        hasRefs ? 'Aucune référence confirmée assez proche' : 'Bibliothèque locale encore vide'
+      ].slice(0, 5),
+      alternatives: []
+    };
   }
 
   async inspect(side, item, ruleAnalysis = {}) {
-    const references = this.repository ? this.repository.getReferences(side) : [];
+    const references = this.getCachedReferences(side);
+    if (!references.length) {
+      return this.inspectSyncFallback(side, item, ruleAnalysis, false);
+    }
     let imageHash = null;
     if (item.photo && references.some(reference =>
       reference.visualHash || (reference.photos || []).some(photo => photo.visualHash)
@@ -163,21 +198,7 @@ class LocalVision {
       };
     }
 
-    const fallback = attributeLabel(side, ruleAnalysis.attributes || item.attributes);
-    const baseConf = Number(ruleAnalysis.confidence ?? item.confidence ?? 50);
-    const confidence = Math.round(clamp(fallback ? baseConf * 0.72 : baseConf * 0.45, 0, 79));
-    return {
-      label: fallback || 'Modèle non identifié',
-      confidence,
-      status: confidence >= 65 ? 'review' : 'unknown',
-      method: 'règles locales spécialisées',
-      referenceId: null,
-      signals: [
-        ...((ruleAnalysis.tags || item.tags || []).map(tag => `Motif détecté : ${tag}`)),
-        references.length ? 'Aucune référence confirmée assez proche' : 'Bibliothèque locale encore vide'
-      ].slice(0, 5),
-      alternatives: []
-    };
+    return this.inspectSyncFallback(side, item, ruleAnalysis, references.length > 0);
   }
 
   async confirm(side, listing, input) {
@@ -185,7 +206,9 @@ class LocalVision {
     if (listing.photo) {
       try { visualHash = await this.hasher.hashUrl(listing.photo); } catch { visualHash = null; }
     }
-    return this.repository.addReference(side, listing, input, visualHash);
+    const saved = this.repository.addReference(side, listing, input, visualHash);
+    this.invalidateCache(side);
+    return saved;
   }
 
   async close() {

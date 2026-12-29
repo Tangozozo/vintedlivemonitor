@@ -14,17 +14,17 @@ xychart-beta
   title "Benchmarks v2.0.0 avec SQLite WAL + LocalVision (ms, plus bas = meilleur)"
   x-axis ["100", "1 000", "1 000 (50% dup)", "Webhook 40ms", "Restart 20k"]
   y-axis "Durée (ms)" 0 --> 110
-  bar [16.50, 97.46, 38.66, 2.35, 23.49]
+  bar [16.34, 72.33, 27.92, 2.15, 5.58]
 ```
 
 | Scénario (`scripts/benchmark.js` & `test/load.test.js`) | `v1.3.3` (mémoire + JSON) | `v2.0.0` (+ SQLite WAL & LocalVision) | Observation |
 |---|---|---|---|
-| `100` annonces (`benchScenario`) | `9,94 ms` | **`16,50 ms`** (`6 061/s`, p95 `13 ms`) | + transaction SQLite |
-| `1 000` annonces (`saveListingsBatch`) | `46,35 ms` (p95 `44 ms`) | **`97,46 ms`** (`10 261/s`, p95 `76 ms`) | 1 transaction SQLite |
-| `1 000` annonces (`50 %` doublons) | `18,01 ms` | **`38,66 ms`** (`25 867/s`, p95 `28 ms`) | Index `O(1)` actif |
-| `10 000` annonces | `377,04 ms` | **`918,01 ms`** (`10 893/s`, p95 `678 ms`) | `< 1 s` avec SQLite complet |
-| `20` annonces + webhook lent `40 ms` (affichage) | `1,21 ms` | **`2,35 ms`** (`8 511/s`, livraison `249,61 ms`) | Découplage intact |
-| Redémarrage lourd (`20k seen` + `600 items`) | `12,89 ms` | **`23,49 ms`** | Reprise instantanée |
+| `100` annonces (`benchScenario`) | `9,94 ms` | **`16,34 ms`** (`6 120/s`, p95 `12 ms`) | + transaction SQLite |
+| `1 000` annonces (`saveListingsBatch`) | `46,35 ms` (p95 `44 ms`) | **`72,33 ms`** (`13 826/s`, p95 `54 ms`) | 1 transaction SQLite (`-25,8 %` vs `97,46 ms`) |
+| `1 000` annonces (`50 %` doublons) | `18,01 ms` | **`27,92 ms`** (`35 817/s`, p95 `19 ms`) | Index `O(1)` (`-27,8 %` vs `38,66 ms`) |
+| `10 000` annonces | `377,04 ms` | **`654,99 ms`** (`15 267/s`, p95 `464 ms`) | Cache `LocalVision` (`-28,6 %` vs `918,01 ms`) |
+| `20` annonces + webhook lent `40 ms` (affichage) | `1,21 ms` | **`2,15 ms`** (`9 302/s`, livraison `242,73 ms`) | Découplage intact |
+| Redémarrage lourd (`20k seen` + `600 items`) | `12,89 ms` | **`5,58 ms`** (démarrage `20,93 ms`) | Reprise instantanée |
 | Rafale `100` appels `POST /api/ingest` (Phase 27) | `1` écriture en `156,46 ms` | **`1` écriture** (debounce `500 ms` conservé) | `-99 %` d'I/O JSON |
 
 ---

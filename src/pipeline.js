@@ -469,7 +469,10 @@ class MonitorManager extends EventEmitter {
 
     if (this.recognizer && this.repository) {
       try {
-        record.recognition = await this.recognizer.inspect(profile.id, record, analysis);
+        const refs = this.recognizer.getCachedReferences(profile.id);
+        record.recognition = refs.length
+          ? await this.recognizer.inspect(profile.id, record, analysis)
+          : this.recognizer.inspectSyncFallback(profile.id, record, analysis, false);
       } catch {
         // Fallback silencieux sur règles locales
       }

@@ -307,20 +307,26 @@ class Repository {
   saveListingsBatch(items) {
     if (!Array.isArray(items) || !items.length) return 0;
     const now = Date.now();
-    const upsertListing = this.db.prepare(`
-      INSERT INTO listings(side,id,title,price,currency,photo,url,detected_at,last_seen_at,score,confidence,tags_json,attributes_json,recognition_json,comparable_query)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(side,id) DO UPDATE SET title=excluded.title,price=excluded.price,currency=excluded.currency,
-      photo=excluded.photo,url=excluded.url,last_seen_at=excluded.last_seen_at,score=excluded.score,
-      confidence=excluded.confidence,tags_json=excluded.tags_json,attributes_json=excluded.attributes_json,
-      recognition_json=excluded.recognition_json,comparable_query=excluded.comparable_query
-    `);
-    const insertPrice = this.db.prepare('INSERT INTO price_history(side,listing_id,price,observed_at) VALUES(?,?,?,?)');
-    const upsertSeen = this.db.prepare(`
-      INSERT INTO seen_items(side,id,last_price,last_seen_at) VALUES(?,?,?,?)
-      ON CONFLICT(side,id) DO UPDATE SET last_price=excluded.last_price,last_seen_at=excluded.last_seen_at
-    `);
-    const insertEvent = this.db.prepare('INSERT INTO events(side,listing_id,type,payload_json,created_at) VALUES(?,?,?,?,?)');
+    if (!this._batchStmts) {
+      this._batchStmts = {
+        upsertListing: this.db.prepare(`
+          INSERT INTO listings(side,id,title,price,currency,photo,url,detected_at,last_seen_at,score,confidence,tags_json,attributes_json,recognition_json,comparable_query)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(side,id) DO UPDATE SET title=excluded.title,price=excluded.price,currency=excluded.currency,
+          photo=excluded.photo,url=excluded.url,last_seen_at=excluded.last_seen_at,score=excluded.score,
+          confidence=excluded.confidence,tags_json=excluded.tags_json,attributes_json=excluded.attributes_json,
+          recognition_json=excluded.recognition_json,comparable_query=excluded.comparable_query
+        `),
+        insertPrice: this.db.prepare('INSERT INTO price_history(side,listing_id,price,observed_at) VALUES(?,?,?,?)'),
+        upsertSeen: this.db.prepare(`
+          INSERT INTO seen_items(side,id,last_price,last_seen_at) VALUES(?,?,?,?)
+          ON CONFLICT(side,id) DO UPDATE SET last_price=excluded.last_price,last_seen_at=excluded.last_seen_at
+        `),
+        insertEvent: this.db.prepare('INSERT INTO events(side,listing_id,type,payload_json,created_at) VALUES(?,?,?,?,?)')
+      };
+    }
+    const { upsertListing, insertPrice, upsertSeen, insertEvent } = this._batchStmts;
+    const logEvents = items.length <= 200;
 
     this.transaction(() => {
       for (const item of items) {
@@ -338,7 +344,9 @@ class Repository {
         );
         insertPrice.run(side, id, price, detectedAt);
         upsertSeen.run(side, id, price, now);
-        insertEvent.run(side, id, 'detected', stringify({ score: item.score, confidence: item.confidence }), now);
+        if (logEvents) {
+          insertEvent.run(side, id, 'detected', stringify({ score: item.score, confidence: item.confidence }), now);
+        }
       }
     });
     return items.length;

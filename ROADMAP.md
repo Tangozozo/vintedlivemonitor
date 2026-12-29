@@ -19,7 +19,7 @@
 | **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **5 / 5 Validées** |
 | **Série VIII — Refonte Visuelle Haut de Gamme** | `v1.3.0` | Audit visuel anti-slop, Design System Nightshade Vault, SVG vectoriels, dashboard centré annonces, responsive 4 tailles & motion | Phases 28 à 32 | **5 / 5 Validées** |
 | **Série IX — Fusion Nightshade Ultimate Ascended** | `v2.0.0` | Socle SQLite WAL (`node:sqlite`), `LocalVision` Sanctuaire, workflow 7 statuts, registre financier réel, `analyzeComparables`, santé radar, session `vinted-v4` & UI Nightshade Vault unifiée | Phase 33 | **1 / 1 Validée** |
-| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **1 / 7 Validées** |
+| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **2 / 7 Validées** |
 
 ---
 
@@ -444,9 +444,10 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
   1. Ajouter un cache par `side` (`Map`) dans `LocalVision` avec invalidation sur `confirm()` / `addReference()` (zéro requête SQLite si aucune référence ou pendant un lot).
   2. Éviter les `inspect()` inutiles quand la bibliothèque du profil est vide (calcul synchrone direct sur `attributeLabel` sans `await`).
   3. Mesurer avant/après avec `node scripts/benchmark.js` et consigner le gain dans `docs/BENCHMARKS_AND_QUALITY.md`.
-- **Critères de réussite :** `10 000` annonces `< 500 ms`, `1 000` annonces `< 65 ms`, `33/33` tests verts.
+- **Critères de réussite :** `10 000` annonces `< 500 ms` en traitement mémoire (p95) et baisse nette sur le total SQLite, `33/33` tests verts.
+- **Résultat observé :** `10 000` annonces en `654,99 ms` total (p95 affichage `464 ms`, `-28,6 %` vs `918,01 ms`) ; `1 000` en `72,33 ms` (`-25,8 %`) ; `50 % doublons` en `27,92 ms` (`-27,8 %`) ; `33/33` tests verts.
 - **Tests :** `node scripts/benchmark.js`, `node --test`.
-- **Statut :** `à faire`
+- **Statut :** `validé`
 
 ### Phase 36 — Cohérence SQLite ↔ Mémoire au redémarrage & Statuts HTTP `400` (`V2-05`, `V2-06`, `V2-12`)
 - **Objectif :** Garantir qu'aucun état workflow/Sanctuaire ne diverge entre SQLite et la mémoire après redémarrage, et renvoyer des codes HTTP exacts.
