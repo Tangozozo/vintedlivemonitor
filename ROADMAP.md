@@ -19,6 +19,7 @@
 | **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **5 / 5 Validées** |
 | **Série VIII — Refonte Visuelle Haut de Gamme** | `v1.3.0` | Audit visuel anti-slop, Design System Nightshade Vault, SVG vectoriels, dashboard centré annonces, responsive 4 tailles & motion | Phases 28 à 32 | **5 / 5 Validées** |
 | **Série IX — Fusion Nightshade Ultimate Ascended** | `v2.0.0` | Socle SQLite WAL (`node:sqlite`), `LocalVision` Sanctuaire, workflow 7 statuts, registre financier réel, `analyzeComparables`, santé radar, session `vinted-v4` & UI Nightshade Vault unifiée | Phase 33 | **1 / 1 Validée** |
+| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **0 / 7 À faire** |
 
 ---
 
@@ -400,7 +401,105 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
   - **Ordinateur portable (`1280×800`) :** `overflowCount: 0`, `scrolledHorizontally: false`, `bodyWidth: 1265`, `mainWidth: 1209`.
   - **Tablette (`820×1024`) :** `scrolledHorizontally: false`, `bodyWidth: 805`, `mainWidth: 749` (carrousel horizontal confiné).
   - **Mobile (`390×844`) :** `scrolledHorizontally: false`, `bodyWidth: 375`, `mainWidth: 375`, `.toolbar` 2×2 + bouton pleine largeur, cartes 1 colonne.
-- **Prochaines améliorations prioritaires :** Aucune phase restante dans la roadmap (**34/34** validées) ; les évolutions futures porteront sur l'ajout de connecteurs locaux autorisés ou de nouveaux comparables vérifiés.
+- **Prochaines améliorations prioritaires :** Exécuter la **Série X (`v2.1.0` — Phases 34 à 40)** ci-dessous, en commençant par la **Phase 34** (CI GitHub Actions rouge + chevauchements visuels sur `github.com`) et la **Phase 35** (cache mémoire `LocalVision` pour restaurer `< 500 ms` sur `10 000` annonces).
+
+---
+
+## Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub (`v2.1.0`)
+
+### Matrice de traçabilité Audit v2.0.0 (Vérification GitHub réelle + Audit multi-personas)
+
+| ID Critique | Sévérité | Point de vue | Constat exact dans le code / sur GitHub | Phase cible |
+|---|---|---|---|---|
+| **V2-01** | **P0** | CI / DevOps | Badge **CI failing** sur GitHub Actions (`node-version: 22` : `node:sqlite` requiert `--experimental-sqlite` en Node 22.5–22.x ou Node 24 natif). | **Phase 34** |
+| **V2-02** | **P1** | Vitrine GitHub | Vérification navigateur `github.com` : dans `docs/assets/banner.svg`, le sous-titre `READ-ONLY` chevauche la boîte `10,9k/s` et `"NIGHTSHADE ULTIMATE"` frôle la boîte `33/33`. | **Phase 34** |
+| **V2-03** | **P1** | Vitrine GitHub | Vérification navigateur `github.com` : dans le Mermaid `xychart-beta` (`README.md`, `docs/BENCHMARKS_AND_QUALITY.md`), les labels X `Webhook 40ms (affichage)` et `Redémarrage 20k seen` se chevauchent. | **Phase 34** |
+| **V2-04** | **P0** | Architecte Perf | Régression mesurée `v2.0.0` : `10 000` annonces passées de `377,04 ms` à `918,01 ms` (`+143 %`) et `1 000` de `46,35 ms` à `97,46 ms` (`+110 %`) car `LocalVision.inspect()` exécute un `SELECT` SQLite `getReferences(side)` à chaque annonce. | **Phase 35** |
+| **V2-05** | **P1** | Architecte Data | Double source de vérité au redémarrage : `MonitorManager.init()` lit `monitor-state.json` sans resynchroniser `workflowStatus`, `notes`, `purchasePrice`, `salePrice` et `recognition` depuis `data/nightshade.db`. | **Phase 36** |
+| **V2-06** | **P1** | Sécurité / API | Les erreurs métier de `Repository` (`Transition interdite`, `Montant invalide`, `Prix comparable invalide`) retournent HTTP `500` au lieu de `400 Bad Request` dans `src/server.js`. | **Phase 36** |
+| **V2-07** | **P1** | UX / Responsive | `.detail-grid` reste en 2 colonnes sous `720px` (mobile `390px`), écrasant les formulaires de `#detailModal` ; les 3 nouvelles modales (`#detailModal`, `#sanctuaryModal`, `#healthModal`) n'ont pas encore été vérifiées en navigateur réel. | **Phase 37** |
+| **V2-08** | **P2** | UX / Produit | `#detailModal` n'affiche pas encore la timeline des événements (`d.events`) ni de graphe d'historique de prix ; `#sanctuaryModal` ne permet pas d'éditer ou supprimer une référence. | **Phase 38** |
+| **V2-09** | **P2** | UX / Opérateur | Aucun bouton UI **Recharger cookies** (`POST /api/sources/reload-cookies`) ni compteur de cookies chargés dans **État des sources**. | **Phase 38** |
+| **V2-10** | **P2** | Opérateur Windows | `START-WINDOWS.bat` et `scripts/diagnostic.js` ne bloquent pas explicitement si Node `< 22.5` (requis pour `node:sqlite`). | **Phase 39** |
+| **V2-11** | **P2** | Migration | Aucun script `scripts/migrate-v6.js` pour importer une ancienne base `nightshade-v6.db` en lecture seule avec vérification SHA-256. | **Phase 39** |
+| **V2-12** | **P2** | QA / Tests | Aucun test automatisé sur les erreurs HTTP `400` métier ni sur la resynchronisation SQLite ↔ mémoire au redémarrage. | **Phase 36** |
+
+---
+
+### Phase 34 — Correctif CI GitHub Actions & Correctifs visuels GitHub (`V2-01`, `V2-02`, `V2-03`)
+- **Objectif :** Faire passer le badge CI au vert sur GitHub Actions et éliminer les 2 défauts visuels constatés en navigateur sur `https://github.com/Tangozozo/vintedlivemonitor`.
+- **Fichiers concernés :** `.github/workflows/ci.yml`, `docs/assets/banner.svg`, `README.md`, `docs/BENCHMARKS_AND_QUALITY.md`.
+- **Tâches :**
+  1. Passer la matrice CI sur `node: [24]` (où `node:sqlite` est stable sans flag) ou ajouter `NODE_OPTIONS: --experimental-sqlite` sur Node `22`.
+  2. Dans `docs/assets/banner.svg`, réduire la taille du titre (`38px`) / sous-titre (`12.5px`) ou élargir l'espace à gauche (`x="185"`, cartouches à `x="835"`) pour supprimer tout contact avec les boîtes métriques.
+  3. Raccourcir les labels X du Mermaid `xychart-beta` (`["100", "1 000", "1 000 (50% dup)", "Webhook 40ms", "Restart 20k"]`) pour éviter tout chevauchement sur l'axe horizontal.
+- **Critères de réussite :** Workflow GitHub Actions vert + 0 chevauchement constaté lors d'une nouvelle capture navigateur sur `github.com`.
+- **Tests :** `node --test`, inspection navigateur sur `https://github.com/Tangozozo/vintedlivemonitor`.
+- **Statut :** `à faire`
+
+### Phase 35 — Cache mémoire `LocalVision` & Optimisation SQLite WAL (`V2-04`)
+- **Objectif :** Supprimer le `SELECT` SQLite par annonce dans `LocalVision.inspect()` et retrouver `< 500 ms` sur `10 000` annonces.
+- **Fichiers concernés :** `src/localVision.js`, `src/database.js`, `src/pipeline.js`, `test/load.test.js`.
+- **Tâches :**
+  1. Ajouter un cache par `side` (`Map`) dans `LocalVision` avec invalidation sur `confirm()` / `addReference()` (zéro requête SQLite si aucune référence ou pendant un lot).
+  2. Éviter les `inspect()` inutiles quand la bibliothèque du profil est vide (calcul synchrone direct sur `attributeLabel` sans `await`).
+  3. Mesurer avant/après avec `node scripts/benchmark.js` et consigner le gain dans `docs/BENCHMARKS_AND_QUALITY.md`.
+- **Critères de réussite :** `10 000` annonces `< 500 ms`, `1 000` annonces `< 65 ms`, `33/33` tests verts.
+- **Tests :** `node scripts/benchmark.js`, `node --test`.
+- **Statut :** `à faire`
+
+### Phase 36 — Cohérence SQLite ↔ Mémoire au redémarrage & Statuts HTTP `400` (`V2-05`, `V2-06`, `V2-12`)
+- **Objectif :** Garantir qu'aucun état workflow/Sanctuaire ne diverge entre SQLite et la mémoire après redémarrage, et renvoyer des codes HTTP exacts.
+- **Fichiers concernés :** `src/pipeline.js`, `src/server.js`, `test/ultimate.test.js`.
+- **Tâches :**
+  1. Dans `MonitorManager.init()`, resynchroniser `itemsByKey` avec `this.repository.getListings(profileId, 600)` si `this.repository` est présent.
+  2. Attacher `err.status = 400` aux erreurs de validation métier (`Transition interdite`, `Montant invalide`, `Prix comparable invalide`, `Annonce introuvable` → `404`).
+  3. Ajouter des tests dédiés dans `test/ultimate.test.js` (redémarrage après workflow + réponse HTTP `400`).
+- **Critères de réussite :** Persistance workflow/notes/Sanctuaire vérifiée après redémarrage complet de `createApp()`, HTTP `400` vérifié.
+- **Tests :** `node --test test/ultimate.test.js`.
+- **Statut :** `à faire`
+
+### Phase 37 — Responsive mobile `#detailModal` & QA visuelle réelle des 3 modales (`V2-07`)
+- **Objectif :** Rendre `#detailModal`, `#sanctuaryModal` et `#healthModal` parfaitement utilisables sur mobile (`390×844`), tablette (`820×1024`) et desktop (`1440×900`).
+- **Fichiers concernés :** `public/styles.css`, `public/app.js`.
+- **Tâches :**
+  1. Ajouter `.detail-grid { grid-template-columns: minmax(0, 1fr); }` sous `@media (max-width: 720px)`.
+  2. Lancer le serveur local et inspecter les 3 nouvelles modales + les 3 thèmes dans le navigateur sur `1440×900`, `820×1024` et `390×844`.
+  3. Corriger tout débordement, troncature ou contraste insuffisant détecté.
+- **Critères de réussite :** `0` erreur console/CSP, `0` style inline, `scrolledHorizontally: false` sur les 3 modales et 3 viewports.
+- **Tests :** Inspection navigateur réelle + `node --test test/server.test.js`.
+- **Statut :** `à faire`
+
+### Phase 38 — Enrichissement Dossier, Sanctuaire & UI Reload Cookies (`V2-08`, `V2-09`)
+- **Objectif :** Exposer les dernières fonctionnalités backend déjà prêtes dans l'interface Nightshade Vault.
+- **Fichiers concernés :** `src/database.js`, `src/server.js`, `public/app.js`, `test/ultimate.test.js`.
+- **Tâches :**
+  1. Afficher la timeline des événements (`d.events`) dans `#detailModal` et une barre visuelle CSS (sans `style=` inline) ou liste structurée des variations de prix.
+  2. Ajouter `DELETE /api/references/:id` (`Repository.deleteReference(id)`) et un bouton de suppression dans `#sanctuaryModal`.
+  3. Ajouter un bouton **Recharger cookies** (`POST /api/sources/reload-cookies`) et afficher `cookiesLoaded` dans le panneau **État des sources**.
+- **Critères de réussite :** Suppression référence, timeline et rechargement cookies testés de bout en bout.
+- **Tests :** `node --test`.
+- **Statut :** `à faire`
+
+### Phase 39 — Préflight Windows `Node >= 22.5` & Migration V6 (`V2-10`, `V2-11`)
+- **Objectif :** Fiabiliser le contrôle de version Node sous Windows et permettre l'import d'anciennes bases `nightshade-v6.db`.
+- **Fichiers concernés :** `scripts/diagnostic.js`, `START-WINDOWS.bat`, `scripts/migrate-v6.js`, `docs/OPERATIONS_WINDOWS.md`, `test/ultimate.test.js`.
+- **Tâches :**
+  1. Vérifier `Node >= 22.5` dans `scripts/diagnostic.js` (remonter une erreur explicite dans `issues[]` si `< 22.5`) et l'afficher dans `START-WINDOWS.bat`.
+  2. Créer `scripts/migrate-v6.js` (ouverture lecture seule de l'ancienne base `nightshade-v6.db`, copie sécurisée vers `data/nightshade.db` si absente, `PRAGMA integrity_check`, reçu JSON + empreinte SHA-256).
+- **Critères de réussite :** Migration vérifiée sur une base simulée sans altérer la source ; diagnostic bloquant si version insuffisante.
+- **Tests :** `node --test`, `node scripts/diagnostic.js`.
+- **Statut :** `à faire`
+
+### Phase 40 — Audit final `v2.1.0`, Benchmarks & Vérification GitHub en direct
+- **Objectif :** Valider la sortie `v2.1.0` de bout en bout avec preuves mesurées.
+- **Fichiers concernés :** `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `docs/BENCHMARKS_AND_QUALITY.md`, `package.json`.
+- **Tâches :**
+  1. Exécuter `node --test`, `node scripts/benchmark.js`, `node scripts/diagnostic.js`.
+  2. Vérifier en navigateur réel la page `https://github.com/Tangozozo/vintedlivemonitor` (badge CI vert, bannière et Mermaid sans chevauchement).
+  3. Mettre à jour le Second Cerveau et pousser `v2.1.0`.
+- **Critères de réussite :** 100 % des phases 34–40 validées, CI verte, 0 régression.
+- **Statut :** `à faire`
 
 ---
 
