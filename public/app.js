@@ -90,29 +90,37 @@ function filteredItems() {
   });
 }
 
+function domainClass(profileId = '') {
+  const id = String(profileId).toLowerCase();
+  if (id.includes('gunpla')) return 'domain-gunpla';
+  if (id.includes('monster')) return 'domain-monster-high';
+  if (id.includes('lot')) return 'domain-lots';
+  if (id.includes('limited')) return 'domain-limited';
+  return 'domain-custom';
+}
+
 function renderProfiles() {
   const select = $('#profileFilter');
   const current = select.value;
   select.innerHTML = '<option value="all">Tous les profils</option>' +
-    state.profiles.map(p => `<option value="${esc(p.id)}">${esc(p.icon)} ${esc(p.label)}</option>`).join('');
+    state.profiles.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
   if ([...select.options].some(o => o.value === current)) select.value = current;
 
   $('#profilesGrid').innerHTML = state.profiles.map(p => {
     const st = p.state || {};
     const statusLabel = st.status === 'running' ? 'Actif' : st.status === 'paused' ? 'En pause' : st.status === 'suspended' ? 'Suspendu' : 'Arrêté';
-    return `<article class="panel profile-card">
+    return `<article class="panel profile-card ${domainClass(p.type || p.id)}">
       <div class="profile-top">
-        <span class="profile-title">${esc(p.icon)} ${esc(p.label)}</span>
+        <span class="profile-title">${esc(p.label)}</span>
         <span class="badge ${esc(st.status || 'stopped')}">${statusLabel}</span>
       </div>
       <div class="profile-meta">
-        <span>Cycle #${st.cycle || 0} · Reçues: ${st.received || 0} · Retenues: ${st.accepted || 0}</span>
-        <span>Dernier passage : ${fmtTime(st.lastScanAt)}</span>
-        <span>Prochain passage : <b data-countdown="${esc(p.id)}">${st.status === 'running' ? fmtCountdown(st.nextScanAt) : '—'}</b></span>
+        <span>Cycle #${st.cycle || 0} · Reçues ${st.received || 0} · Retenues ${st.accepted || 0}</span>
+        <span>Dernier : ${fmtTime(st.lastScanAt)} · Prochain : <b data-countdown="${esc(p.id)}">${st.status === 'running' ? fmtCountdown(st.nextScanAt) : '—'}</b></span>
         ${st.lastError ? `<span class="err-text">${esc(st.lastError)}</span>` : ''}
       </div>
       <div class="profile-actions">
-        ${st.status !== 'running' ? `<button class="goth-btn primary" data-prof-action="start" data-id="${esc(p.id)}">Démarrer</button>` : ''}
+        ${st.status !== 'running' ? `<button class="goth-btn" data-prof-action="start" data-id="${esc(p.id)}">Démarrer</button>` : ''}
         ${st.status === 'running' ? `<button class="goth-btn" data-prof-action="pause" data-id="${esc(p.id)}">Pause</button>` : ''}
         ${st.status !== 'stopped' ? `<button class="goth-btn danger" data-prof-action="stop" data-id="${esc(p.id)}">Arrêter</button>` : ''}
         <button class="goth-btn" data-prof-action="scan" data-id="${esc(p.id)}">Scanner</button>
@@ -123,11 +131,11 @@ function renderProfiles() {
   }).join('');
 }
 
-function renderCardHtml(item, compact = false) {
+function renderCardHtml(item, compact = false, animate = false) {
   const fav = isFavorite(item);
   const priceHtml = item.priceDrop && item.oldPrice
-    ? `<span class="old-price">${money(item.oldPrice)}</span><span class="price">${money(item.price)} 📉</span>`
-    : `<span class="price">${money(item.price)}</span>`;
+    ? `<div class="price-row"><span class="old-price">${money(item.oldPrice)}</span><span class="price">${money(item.price)}</span><span class="drop-badge">BAISSE</span></div>`
+    : `<div class="price-row"><span class="price">${money(item.price)}</span></div>`;
 
   const historyHtml = !compact && Array.isArray(item.priceHistory) && item.priceHistory.length > 1
     ? `<div class="hint">Historique prix : ${item.priceHistory.map(h => money(h.price)).join(' → ')}</div>`
@@ -142,18 +150,22 @@ function renderCardHtml(item, compact = false) {
     : '';
 
   const breakdownHtml = !compact && item.breakdown?.length
-    ? `<div class="breakdown">${item.breakdown.map(b => `${esc(b.label)}: ${b.points >= 0 ? '+' : ''}${b.points}`).join(' | ')}</div>`
+    ? `<details class="breakdown-details"><summary>Détail du score</summary><div class="breakdown-list">${item.breakdown.map(b => `${esc(b.label)}: ${b.points >= 0 ? '+' : ''}${b.points}`).join(' · ')}</div></details>`
     : '';
 
-  return `<article class="${compact ? 'hunt-card' : 'result-card'}">
-    ${item.photo ? `<img src="${esc(item.photo)}" alt="${esc(item.title)}" loading="lazy" decoding="async">` : '<div class="img-placeholder">Sans photo</div>'}
+  const mediaHtml = item.photo
+    ? `<img src="${esc(item.photo)}" alt="${esc(item.title)}" data-domain-label="${esc(item.profileLabel)}" loading="lazy" decoding="async">`
+    : `<div class="img-placeholder">${esc(item.profileLabel)}<br>Aperçu indisponible</div>`;
+
+  return `<article class="${compact ? 'hunt-card' : 'result-card'} ${domainClass(item.profileId)} ${animate ? 'card-enter' : ''}">
+    <div class="media-wrap">${mediaHtml}</div>
     <div class="result-body">
       <div class="card-head">
-        <span class="tag">${esc(item.profileLabel)}</span>
-        <span class="score-pill">${item.score}/100 (${item.confidence}%)</span>
+        <span class="domain-pill">${esc(item.profileLabel)}</span>
+        <span class="score-pill">${item.score}/100 · ${item.confidence}%</span>
       </div>
       <h4>${esc(item.title)}</h4>
-      <div>${priceHtml}</div>
+      ${priceHtml}
       ${historyHtml}
       <div class="tags">${(item.tags || []).slice(0, 4).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
       ${uncertainHtml}
@@ -521,6 +533,17 @@ $('#savedToggle').addEventListener('click', () => {
   savedOnly = !savedOnly;
   render();
 });
+
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img && img.tagName === 'IMG' && img.parentElement?.classList.contains('media-wrap')) {
+    const label = img.dataset.domainLabel || 'Vinted Monitor';
+    const placeholder = document.createElement('div');
+    placeholder.className = 'img-placeholder';
+    placeholder.textContent = `${label} · Aperçu indisponible`;
+    img.replaceWith(placeholder);
+  }
+}, true);
 
 document.addEventListener('click', e => {
   if (e.target.classList?.contains('modal')) closeModals();

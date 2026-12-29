@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080107">
-<title>Nightshade Radar — Moniteur Vinted Consolidé</title>
+<meta name="theme-color" content="#07060a">
+<title>Nightshade Vault — Moniteur Vinted</title>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -12,30 +12,47 @@
 
 <div class="shell">
   <aside class="rail" aria-label="Navigation rapide">
-    <div class="sigil" title="Nightshade Radar">✦</div>
-    <button class="rail-btn" data-scroll="profiles-bar" title="Profils" aria-label="Profils">◈</button>
-    <button class="rail-btn" data-scroll="featured" title="Meilleures correspondances" aria-label="Meilleures correspondances">♱</button>
-    <button class="rail-btn" data-scroll="findings" title="Flux des annonces" aria-label="Flux des annonces">♜</button>
-    <button class="rail-btn" data-scroll="ops-grid" title="Sources, Notifications et Audit" aria-label="Sources et Audit">✧</button>
-    <button class="rail-btn" data-action="exportCsv" title="Exporter CSV" aria-label="Exporter CSV">⇩</button>
+    <div class="sigil" title="Nightshade Vault" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <polygon points="12 2 22 12 12 22 2 12"/>
+        <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+      </svg>
+    </div>
+    <button class="rail-btn" data-scroll="featured" title="Meilleures opportunités" aria-label="Meilleures opportunités">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polygon points="12 2 15 9 22 9.5 16.5 14.5 18 21.5 12 17.5 6 21.5 7.5 14.5 2 9.5 9 9"/></svg>
+    </button>
+    <button class="rail-btn" data-scroll="findings" title="Flux des annonces" aria-label="Flux des annonces">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg>
+    </button>
+    <button class="rail-btn" data-scroll="profiles-bar" title="Profils de chasse" aria-label="Profils de chasse">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    </button>
+    <button class="rail-btn" data-scroll="ops-grid" title="Sources, Notifications et Audit" aria-label="Sources et Audit">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+    </button>
+    <button class="rail-btn" data-action="exportCsv" title="Exporter CSV" aria-label="Exporter CSV">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+    </button>
     <div class="rail-spacer"></div>
-    <button class="rail-btn" data-action="openNotifModal" title="Notifications" aria-label="Notifications">🔔</button>
-    <button class="rail-btn" data-action="openProfileModal" title="Créer un profil" aria-label="Créer un profil">＋</button>
+    <button class="rail-btn" data-action="openNotifModal" title="Notifications" aria-label="Notifications">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    </button>
+    <button class="rail-btn" data-action="openProfileModal" title="Créer un profil" aria-label="Créer un profil">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
   </aside>
 
   <div class="content">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-line">
-          <div id="liveGem" class="live-gem" aria-hidden="true"></div>
-          <h1>Nightshade Radar</h1>
-        </div>
-        <small>Moniteur Vinted · Lecture seule · Multi-profils &amp; Auto-Audit</small>
+        <div id="liveGem" class="live-gem" aria-hidden="true"></div>
+        <h1>Nightshade Vault</h1>
+        <span class="brand-tag">READ-ONLY</span>
       </div>
 
       <label class="searchbox" for="globalSearch">
-        <input id="globalSearch" type="search" placeholder="Rechercher titre, tag, grade, personnage, défaut…" autocomplete="off">
-        <span aria-hidden="true">⌕</span>
+        <input id="globalSearch" type="search" placeholder="Rechercher titre, grade, personnage, tag…" autocomplete="off">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       </label>
 
       <div class="top-controls">
@@ -52,13 +69,48 @@
 
       <div class="top-stats" aria-label="Indicateurs globaux">
         <div class="mini"><b id="topItems">0</b><small>Annonces</small></div>
-        <div class="mini"><b id="topActive">0</b><small>Profils actifs</small></div>
-        <div class="mini"><b id="topLatency">0 ms</b><small>Latence p95</small></div>
-        <div class="mini"><b id="topDedup">0</b><small>Doublons évités</small></div>
+        <div class="mini"><b id="topActive">0</b><small>Actifs</small></div>
+        <div class="mini"><b id="topLatency">0 ms</b><small>p95</small></div>
+        <div class="mini"><b id="topDedup">0</b><small>Doublons</small></div>
       </div>
     </header>
 
     <main id="main-content" class="page">
+      <section id="featured" class="section-block" aria-labelledby="featuredTitle">
+        <h2 id="featuredTitle" class="orn-title">Meilleures correspondances</h2>
+        <div id="featureStrip" class="feature-strip"></div>
+      </section>
+
+      <section id="findings" class="section-block" aria-labelledby="findingsTitle">
+        <div class="section-head">
+          <h2 id="findingsTitle" class="orn-title">Flux des dernières annonces</h2>
+          <div class="toolbar">
+            <select id="profileFilter" aria-label="Filtrer par profil">
+              <option value="all">Tous les profils</option>
+            </select>
+            <select id="statusFilter" aria-label="Filtrer par statut">
+              <option value="all">Match + Incertains</option>
+              <option value="match">Correspondances sûres</option>
+              <option value="uncertain">Incertains à vérifier</option>
+            </select>
+            <select id="sortSelect" aria-label="Trier les annonces">
+              <option value="new">Plus récentes</option>
+              <option value="score">Meilleur score</option>
+              <option value="priceAsc">Prix croissant</option>
+              <option value="priceDesc">Prix décroissant</option>
+            </select>
+            <select id="scoreSelect" aria-label="Score minimum">
+              <option value="0">Tous scores</option>
+              <option value="50">Score 50+</option>
+              <option value="70">Score 70+</option>
+              <option value="85">Score 85+</option>
+            </select>
+            <button id="savedToggle" class="goth-btn" aria-pressed="false">♡ Favoris</button>
+          </div>
+        </div>
+        <div id="resultsGrid" class="results-grid"></div>
+      </section>
+
       <section id="profiles-bar" class="section-block" aria-labelledby="profilesTitle">
         <div class="section-head">
           <h2 id="profilesTitle" class="orn-title">Profils de chasse simultanés</h2>
@@ -72,48 +124,15 @@
         <div id="profilesGrid" class="profiles-grid"></div>
       </section>
 
-      <section id="featured" class="section-block" aria-labelledby="featuredTitle">
-        <h2 id="featuredTitle" class="orn-title">Meilleures correspondances</h2>
-        <div id="featureStrip" class="feature-strip"></div>
-      </section>
-
-      <section id="findings" class="section-block" aria-labelledby="findingsTitle">
-        <h2 id="findingsTitle" class="orn-title">Flux des dernières annonces</h2>
-        <div class="toolbar">
-          <select id="profileFilter" aria-label="Filtrer par profil">
-            <option value="all">Tous les profils</option>
-          </select>
-          <select id="statusFilter" aria-label="Filtrer par statut">
-            <option value="all">Match + Incertains</option>
-            <option value="match">Correspondances sûres</option>
-            <option value="uncertain">Incertains à vérifier</option>
-          </select>
-          <select id="sortSelect" aria-label="Trier les annonces">
-            <option value="new">Plus récentes</option>
-            <option value="score">Meilleur score</option>
-            <option value="priceAsc">Prix croissant</option>
-            <option value="priceDesc">Prix décroissant</option>
-          </select>
-          <select id="scoreSelect" aria-label="Score minimum">
-            <option value="0">Tous scores</option>
-            <option value="50">Score 50+</option>
-            <option value="70">Score 70+</option>
-            <option value="85">Score 85+</option>
-          </select>
-          <button id="savedToggle" class="goth-btn" aria-pressed="false">♡ Favoris</button>
-        </div>
-        <div id="resultsGrid" class="results-grid"></div>
-      </section>
-
       <section id="ops-grid" class="ops-grid" aria-label="Supervision, notifications et auto-audit">
         <article class="panel">
-          <h3>✦ État des sources ✦</h3>
+          <h3>État des sources</h3>
           <div id="sourcesPanel" class="stack-list"></div>
-          <p class="hint">Respect strict des CGU Vinted : lecture seule, aucun contournement de CAPTCHA ou blocage.</p>
+          <p class="hint">Lecture seule stricte vis-à-vis de Vinted : aucun contournement de CAPTCHA ou blocage.</p>
         </article>
 
         <article class="panel">
-          <h3>✦ Notifications ✦</h3>
+          <h3>Notifications</h3>
           <div id="notifPanel" class="stack-list"></div>
           <div class="actionbar">
             <button class="goth-btn" data-action="openNotifModal">Configurer</button>
@@ -123,12 +142,12 @@
         </article>
 
         <article class="panel">
-          <h3>✦ Rejets récents (Repêchage) ✦</h3>
+          <h3>Rejets récents (Repêchage)</h3>
           <div id="rejectedPanel" class="activity-list"></div>
         </article>
 
         <article class="panel">
-          <h3>✦ Performance &amp; Auto-Audit ✦</h3>
+          <h3>Performance &amp; Auto-Audit</h3>
           <div id="metricsPanel" class="stack-list"></div>
           <div id="auditSummary" class="audit-box"></div>
           <div class="actionbar">
@@ -137,7 +156,7 @@
         </article>
 
         <article class="panel">
-          <h3>✦ Historique d’activité ✦</h3>
+          <h3>Historique d’activité</h3>
           <div id="activityPanel" class="activity-list"></div>
         </article>
       </section>

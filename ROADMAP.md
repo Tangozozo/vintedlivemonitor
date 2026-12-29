@@ -1,7 +1,7 @@
 # ROADMAP — Vinted Monitor (Nightshade Edition)
 
 **Dossier projet :** `c:\Users\lovej\Documents\Moniteur vinted`  
-**Version actuelle :** `v1.2.0` · **Runtime :** Node.js >= 20 pur (zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
+**Version actuelle :** `v1.3.0` · **Runtime :** Node.js >= 20 pur (zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
 **Périmètre strict :** Lecture seule vis-à-vis de Vinted, aucun contournement anti-bot/CAPTCHA, aucun achat/message/offre automatique.
 
 ---
@@ -17,6 +17,7 @@
 | **Série V — Accessibilité WCAG 2.2 & UX** | `v1.2.x` | Import clavier, focus trap modales, persistance `theme`/`sourceMode`, `previewProfile` enrichi | Phases 20 à 21 | **1 / 2 Validées** |
 | **Série VI — Intelligence Métier** | `v1.3.0` | Dictionnaire synonymes par profil, export comparables depuis favoris, connecteur exemple `/api/ingest` | Phase 22 | **0 / 1 Planifiée** |
 | **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **4 / 5 Validées** |
+| **Série VIII — Refonte Visuelle Haut de Gamme** | `v1.3.0` | Audit visuel anti-slop, Design System Nightshade Vault, SVG vectoriels, dashboard centré annonces, responsive 4 tailles & motion | Phases 28 à 32 | **5 / 5 Validées** |
 
 ---
 
@@ -276,6 +277,55 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
 - **Résultat après optimisation :** À mesurer après implémentation.
 - **Gain mesuré :** À mesurer.
 - **Statut :** `à faire`
+
+---
+
+## Série VIII — Refonte Visuelle Haut de Gamme « Nightshade Vault » (`v1.3.0`)
+
+### Phase 28 — Audit visuel initial & Direction Artistique
+- **Défaut identifié :** Hiérarchie inversée (4 profils écrasent les annonces), 5 boutons néon simultanés, `Impact`+`Georgia`, topbar sur 3 lignes, emojis disparates, images cassées sur URLs invalides.
+- **Fichiers concernés :** `DESIGN_AUDIT.md`, `DESIGN_SYSTEM.md`
+- **Priorité :** `critique`
+- **Solution retenue :** Audit complet documenté + direction artistique « Nightshade Vault » (60/30/10, typographie sans-serif + mono tabulaire, signatures chromatiques Gunpla/MH/Lots/Limités).
+- **Critères de réussite :** `DESIGN_AUDIT.md` et `DESIGN_SYSTEM.md` complets avec tokens centralisés.
+- **Résultat observé :** `DESIGN_AUDIT.md` et `DESIGN_SYSTEM.md` créés et validés.
+- **Statut :** `validé`
+
+### Phase 29 — Création du Design System & Tokens CSS
+- **Défaut identifié :** Couleurs et espacements arbitraires, absence de couches d'élévation et de tokens sémantiques par domaine.
+- **Fichiers concernés :** `public/styles.css`, `DESIGN_SYSTEM.md`
+- **Priorité :** `haute`
+- **Solution retenue :** Centralisation des tokens CSS (`--canvas`, `--surface-1/2/inset`, `--border-subtle/accent`, `--sp-*`, `--ease-out`, `.domain-*`) sur les 3 thèmes, avec `.is-hidden` après `.goth-btn`.
+- **Critères de réussite :** Zéro style inline (`style=`), conformité CSP `style-src 'self'`, contraste lisible sur les 3 thèmes.
+- **Résultat observé :** `0` style inline (`[style]` count = 0 sur tous les thèmes), test CSP vert, 3 thèmes validés en navigateur.
+- **Statut :** `validé`
+
+### Phase 30 — Refonte des Composants & Dashboard centré annonces
+- **Défaut identifié :** Rail avec emojis hétérogènes, topbar trop haute, cartes bavardes (`breakdown` brut), images cassées non gérées.
+- **Fichiers concernés :** `public/index.html`, `public/app.js`, `public/styles.css`
+- **Priorité :** `critique`
+- **Solution retenue :** Icônes SVG vectorielles uniformes dans le rail, topbar monoligne, bandeau profils compact, cartes annonces éditoriales avec `details` repliable et fallback visuel propre sur erreur `<img>` (capture phase CSP-safe).
+- **Critères de réussite :** Annonces visibles dès le premier écran, zéro icône d'image cassée, `26/26` tests verts.
+- **Résultat observé :** Annonces en tête, 6 `.img-placeholder` sans image cassée, `<details>` repliables, `#pfDeleteBtn` masqué, `26/26` tests verts.
+- **Statut :** `validé`
+
+### Phase 31 — Responsive 4 viewports & Micro-interactions composite-only
+- **Défaut identifié :** Absence de feedback tactile `:active`, absence d'animation d'entrée des nouvelles cartes et de `@media (prefers-reduced-motion: reduce)`.
+- **Fichiers concernés :** `public/styles.css`, `public/app.js`
+- **Priorité :** `haute`
+- **Solution retenue :** `:active { transform: scale(0.97) }`, animation `cardEnter` (`transform` + `opacity`, `180 ms`), transitions modales fluides, `@media (prefers-reduced-motion: reduce)`, breakpoints `1280px`, `820px`, `480px`.
+- **Critères de réussite :** Aucun débordement horizontal sur `390px`, `820px`, `1280px`, `1440px`.
+- **Résultat observé :** Débordements `820px` et `390px` corrigés via `min-width: 0` et `.toolbar` flexible ; fond modale opacifié (`rgba(3,2,6,0.92)`).
+- **Statut :** `validé`
+
+### Phase 32 — Vérification visuelle multi-tailles & Validation finale
+- **Défaut identifié :** Risque de régressions visuelles ou de débordements non détectés par les tests unitaires.
+- **Fichiers concernés :** `DESIGN_AUDIT.md`, `ROADMAP.md`, `CHANGELOG.md`, `README.md`
+- **Priorité :** `critique`
+- **Solution retenue :** Inspection navigateur réelle sur `1440×900`, `1280×800`, `820×1024`, `390×844` + test des 3 thèmes + `node --test` + `node scripts/diagnostic.js`.
+- **Critères de réussite :** `0` erreur console/CSP, `0` débordement horizontal, `0` régression fonctionnelle.
+- **Résultat observé :** `0` erreur console, `0` échec réseau, `scrolledHorizontally: false` sur `1440px`, `1280px`, `820px`, `390px`, `26/26` tests verts.
+- **Statut :** `validé`
 
 ---
 

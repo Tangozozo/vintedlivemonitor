@@ -2,7 +2,7 @@
 
 <img src="docs/assets/banner.svg" alt="Vinted Monitor — Nightshade Edition" width="100%" />
 
-# Vinted Monitor — Nightshade Edition (`v1.2.0`)
+# Vinted Monitor — Nightshade Vault (`v1.3.0`)
 
 **Moniteur local d’annonces Vinted, rapide, fiable et autonome en suivi de qualité — Node.js `>= 20` pur, zéro dépendance npm externe.**
 
@@ -113,6 +113,7 @@ const { createApp } = require('./src/server');
 | **[Référence API](docs/API_REFERENCE.md)** | Les 22 routes HTTP & SSE, en-têtes CSRF/CSP, exemples JSON (`/api/ingest`, `preview`) |
 | **[Scoring & Données](docs/SCORING_AND_DATA_MODEL.md)** | Diagramme `erDiagram`, barèmes Gunpla/MH/Lots/Limités/Custom, formules `estimateMargin` |
 | **[Sécurité & CGU](docs/SECURITY_AND_COMPLIANCE.md)** | Modèle de menace local, regex `redactSecrets`, `AntiBlockGuard`, respect CGU |
+| **[Design System](DESIGN_SYSTEM.md)** · **[Audit Visuel](DESIGN_AUDIT.md)** | Direction artistique « Nightshade Vault », tokens 60/30/10 & audit multi-viewports |
 | **[Benchmarks & Audit Perf](PERFORMANCE_AUDIT.md)** | Audit complet d'optimisation (`v1.2.0`), gains chiffrés & [BENCHMARKS.md](BENCHMARKS.md) |
 | **[Opérations Windows](docs/OPERATIONS_WINDOWS.md)** | Lancement Windows, contournement `npm.ps1`, sauvegarde/restauration, dépannage |
 | **[Roadmap](ROADMAP.md)** | Tableau de bord exécutif, Phases 0–14 terminées, Phase 15 (`v1.2.0`) planifiée |
