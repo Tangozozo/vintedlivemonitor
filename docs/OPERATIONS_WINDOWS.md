@@ -1,12 +1,15 @@
 # Guide Opérationnel Windows — Vinted Monitor (`v1.1.0`)
 
+> [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
+
+
 ---
 
 ## 1. Prérequis et particularité PowerShell
 
 - **Node.js `>= 20`** (vérifié sur `v24.22.0`).
 - **Aucune installation `npm install` requise** : le projet n'utilise aucune dépendance externe.
-- **Piège Windows connu :** si la stratégie d'exécution PowerShell bloque `npm.ps1` (`PSSecurityException / UnauthorizedAccess`), n'utilisez pas `npm` dans PowerShell — appelez directement `node` ou double-cliquez sur [START-WINDOWS.bat](file:///c:/Users/lovej/Documents/Moniteur%20vinted/START-WINDOWS.bat).
+- **Piège Windows connu :** si la stratégie d'exécution PowerShell bloque `npm.ps1` (`PSSecurityException / UnauthorizedAccess`), n'utilisez pas `npm` dans PowerShell — appelez directement `node` ou double-cliquez sur [START-WINDOWS.bat](../START-WINDOWS.bat).
 
 ---
 
@@ -27,7 +30,7 @@ set PORT=3005 && node src\server.js
 
 ## 3. Sauvegarde & Restauration (`scripts/backup.js`)
 
-Le script [scripts/backup.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/scripts/backup.js) sauvegarde `config.json` (s'il existe) et tous les fichiers `data/*.json` dans un dossier horodaté `backups/backup-<ISO>/`.
+Le script [scripts/backup.js](../scripts/backup.js) sauvegarde `config.json` (s'il existe) et tous les fichiers `data/*.json` dans un dossier horodaté `backups/backup-<ISO>/`.
 
 ```bat
 :: Créer une sauvegarde horodatée

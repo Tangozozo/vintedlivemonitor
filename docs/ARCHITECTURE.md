@@ -1,5 +1,8 @@
 # Architecture Technique — Vinted Monitor (`v1.1.0`)
 
+> [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
+
+
 **Source de vérité :** Code exécutable dans `src/`, `public/`, `scripts/` et `test/` (Node.js `>= 20`, testé sur `v24.22.0`, zéro dépendance npm externe).
 
 ---
@@ -57,7 +60,7 @@ flowchart LR
 
 ## 2. Séquence du pipeline en 6 étapes (`MonitorManager`)
 
-Implémenté dans [pipeline.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/pipeline.js).
+Implémenté dans [pipeline.js](../src/pipeline.js).
 
 ```mermaid
 sequenceDiagram
@@ -122,16 +125,16 @@ stateDiagram-v2
 
 | Fichier | Responsabilité | Symboles exportés |
 |---|---|---|
-| [src/server.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/server.js) | Serveur HTTP `127.0.0.1:3002`, flux SSE `/api/stream`, routes REST, CSRF/CSP, export CSV/JSON | `createApp(options)` |
-| [src/pipeline.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/pipeline.js) | Orchestration multi-profils, file asynchrone, déduplication, `priceHistory`, quarantaine `rejectedItems`, `previewProfile`, `rescueRejected` | `MonitorManager` |
-| [src/classifier.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/classifier.js) | Normalisation, filtres communs (`blockedSellers`, `maxPriceIncludesBuyerFee`), classifieurs Gunpla/MH/Lots/Limités/Custom | `normalizeListing`, `classifyItem` |
-| [src/valuation.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/valuation.js) | Calcul de marge nette, ROI, spread, niveau de confiance et hypothèses (retourne `null` sans comparable fiable) | `estimateMargin` |
-| [src/sources.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/sources.js) | Connecteurs passifs lecture seule et garde-fou anti-blocage | `AntiBlockGuard`, `VintedCatalogSource`, `LocalFeedSource`, `SimulatorSource`, `SAMPLE_ITEMS`, `BLOCK_MARKERS` |
-| [src/notifier.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/notifier.js) | File d'envoi asynchrone local/Discord/Telegram, mode prioritaire vs digest, taux de livraison | `Notifier` |
-| [src/metrics.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/metrics.js) | Métriques temps réel par étape, taux de précision, auto-audit et détection de régressions | `MetricsCollector` |
-| [src/profiles.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/profiles.js) | 4 profils par défaut, validation/bornage (`minDelayMs >= 30000`), export/import JSON | `DEFAULT_FEES`, `DEFAULT_PROFILES`, `sanitizeProfile`, `createInitialProfiles`, `exportProfiles`, `importProfiles` |
-| [src/store.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/store.js) | Persistance JSON atomique (file par fichier, `.tmp` + `rename`, mode `0o600`), taille disque | `JsonStore` |
-| [src/utils.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/utils.js) | Normalisation Unicode, distribution triangulaire, percentiles, échappement CSV, rédaction des secrets | `normalize`, `number`, `clamp`, `priceOf`, `photoOf`, `randomTriangular`, `csvCell`, `percentile`, `redactSecrets`, `slugifyId` |
+| [src/server.js](../src/server.js) | Serveur HTTP `127.0.0.1:3002`, flux SSE `/api/stream`, routes REST, CSRF/CSP, export CSV/JSON | `createApp(options)` |
+| [src/pipeline.js](../src/pipeline.js) | Orchestration multi-profils, file asynchrone, déduplication, `priceHistory`, quarantaine `rejectedItems`, `previewProfile`, `rescueRejected` | `MonitorManager` |
+| [src/classifier.js](../src/classifier.js) | Normalisation, filtres communs (`blockedSellers`, `maxPriceIncludesBuyerFee`), classifieurs Gunpla/MH/Lots/Limités/Custom | `normalizeListing`, `classifyItem` |
+| [src/valuation.js](../src/valuation.js) | Calcul de marge nette, ROI, spread, niveau de confiance et hypothèses (retourne `null` sans comparable fiable) | `estimateMargin` |
+| [src/sources.js](../src/sources.js) | Connecteurs passifs lecture seule et garde-fou anti-blocage | `AntiBlockGuard`, `VintedCatalogSource`, `LocalFeedSource`, `SimulatorSource`, `SAMPLE_ITEMS`, `BLOCK_MARKERS` |
+| [src/notifier.js](../src/notifier.js) | File d'envoi asynchrone local/Discord/Telegram, mode prioritaire vs digest, taux de livraison | `Notifier` |
+| [src/metrics.js](../src/metrics.js) | Métriques temps réel par étape, taux de précision, auto-audit et détection de régressions | `MetricsCollector` |
+| [src/profiles.js](../src/profiles.js) | 4 profils par défaut, validation/bornage (`minDelayMs >= 30000`), export/import JSON | `DEFAULT_FEES`, `DEFAULT_PROFILES`, `sanitizeProfile`, `createInitialProfiles`, `exportProfiles`, `importProfiles` |
+| [src/store.js](../src/store.js) | Persistance JSON atomique (file par fichier, `.tmp` + `rename`, mode `0o600`), taille disque | `JsonStore` |
+| [src/utils.js](../src/utils.js) | Normalisation Unicode, distribution triangulaire, percentiles, échappement CSV, rédaction des secrets | `normalize`, `number`, `clamp`, `priceOf`, `photoOf`, `randomTriangular`, `csvCell`, `percentile`, `redactSecrets`, `slugifyId` |
 
 ---
 

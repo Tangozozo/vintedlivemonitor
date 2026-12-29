@@ -1,6 +1,9 @@
 # Modèle de Données, Scoring & Valorisation — Vinted Monitor (`v1.1.0`)
 
-**Sources :** [src/classifier.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/classifier.js), [src/valuation.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/valuation.js), [src/profiles.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/profiles.js).
+> [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
+
+
+**Sources :** [src/classifier.js](../src/classifier.js), [src/valuation.js](../src/valuation.js), [src/profiles.js](../src/profiles.js).
 
 ---
 
@@ -99,7 +102,7 @@ $$\text{confidence} = \text{clamp}\big(28 + 10 \times \text{infoFields} + (15\te
 
 ## 4. Estimation de marge (`estimateMargin`)
 
-Implémentée dans [src/valuation.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/valuation.js).  
+Implémentée dans [src/valuation.js](../src/valuation.js).  
 **Règle stricte :** si `comparable?.medianPrice` est absent ou `<= 0`, la fonction retourne **`null`** (aucune marge n'est inventée).
 
 Constantes par défaut (`DEFAULT_FEES` dans `src/profiles.js`) :

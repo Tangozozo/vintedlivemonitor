@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="Vinted Monitor Nightshade Edition">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#07020a"/>
+      <stop offset="55%" stop-color="#140415"/>
+      <stop offset="100%" stop-color="#050105"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff2d99"/>
+      <stop offset="50%" stop-color="#ff69b4"/>
+      <stop offset="100%" stop-color="#ff2d99"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ff2d99" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="260" rx="14" fill="url(#bg)"/>
+  <rect width="1200" height="260" rx="14" fill="url(#grid)"/>
+  <rect x="12" y="12" width="1176" height="236" rx="10" fill="none" stroke="#6d2144" stroke-width="1.5"/>
+
+  <!-- Sigil losange Nightshade -->
+  <g transform="translate(115, 130)">
+    <polygon points="0,-54 54,0 0,54 -54,0" fill="#1a0617" stroke="url(#accent)" stroke-width="2.5"/>
+    <polygon points="0,-34 34,0 0,34 -34,0" fill="none" stroke="#ffd0e7" stroke-opacity="0.45" stroke-width="1.2"/>
+    <circle cx="0" cy="0" r="8" fill="#ff2d99"/>
+  </g>
+
+  <!-- Titre & Sous-titre -->
+  <text x="205" y="114" fill="#ffd0e7" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="52" font-weight="900" letter-spacing="4">VINTED MONITOR</text>
+  <rect x="205" y="130" width="520" height="2.5" fill="url(#accent)"/>
+  <text x="205" y="164" fill="#ff69b4" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="700" letter-spacing="3.5">NIGHTSHADE EDITION · NODE.JS ZERO-DEP · READ-ONLY</text>
+  <text x="205" y="196" fill="#be8da6" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" letter-spacing="1.2">Gunpla · Monster High · Lots &amp; Débarras · Éditions limitées · Auto-Audit p95</text>
+</svg>

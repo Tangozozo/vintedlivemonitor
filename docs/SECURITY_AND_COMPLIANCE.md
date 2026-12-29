@@ -1,6 +1,9 @@
 # Sécurité, Confidentialité & Conformité CGU — Vinted Monitor (`v1.1.0`)
 
-**Sources :** [src/server.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/server.js), [src/utils.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/utils.js), [src/sources.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/sources.js), [.gitignore](file:///c:/Users/lovej/Documents/Moniteur%20vinted/.gitignore).
+> [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
+
+
+**Sources :** [src/server.js](../src/server.js), [src/utils.js](../src/utils.js), [src/sources.js](../src/sources.js), [.gitignore](../.gitignore).
 
 ---
 
@@ -19,7 +22,7 @@
 
 ## 2. Rédaction des secrets (`redactSecrets`)
 
-Toute erreur journalisée, activité enregistrée ou diagnostic passe par `redactSecrets(text)` dans [src/utils.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/utils.js) :
+Toute erreur journalisée, activité enregistrée ou diagnostic passe par `redactSecrets(text)` dans [src/utils.js](../src/utils.js) :
 1. Webhooks Discord (`https://discord.com/api/webhooks/...`) → remplacés par `https://discord.com/api/webhooks/[REDACTED]`.
 2. Tokens Bot Telegram (`\b\d{7,12}:[A-Za-z0-9_-]{25,}\b`) → remplacés par `[TELEGRAM_TOKEN_REDACTED]`.
 3. Cookies et en-têtes d'autorisation (`_vinted_fr_session`, `access_token_web`, `v_udt`, `Cookie`, `Authorization`) → valeur remplacée par `[REDACTED]`.

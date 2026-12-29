@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Node ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Syntax check
+        run: |
+          node --check src/utils.js
+          node --check src/store.js
+          node --check src/profiles.js
+          node --check src/sources.js
+          node --check src/classifier.js
+          node --check src/valuation.js
+          node --check src/notifier.js
+          node --check src/metrics.js
+          node --check src/pipeline.js
+          node --check src/server.js
+
+      - name: Run automated tests
+        run: node --test
+
+      - name: Run local diagnostic
+        run: node scripts/diagnostic.js

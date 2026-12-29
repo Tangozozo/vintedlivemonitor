@@ -1,6 +1,9 @@
 # Référence API HTTP & SSE — Vinted Monitor (`v1.1.0`)
 
-**Serveur :** [src/server.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/src/server.js) · **Écoute par défaut :** `http://127.0.0.1:3002`
+> [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
+
+
+**Serveur :** [src/server.js](../src/server.js) · **Écoute par défaut :** `http://127.0.0.1:3002`
 
 ---
 

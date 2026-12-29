@@ -1,6 +1,9 @@
 # Benchmarks, Métriques & Qualité — Vinted Monitor (`v1.1.0`)
 
-**Sources des mesures :** Exécutions locales réelles sur Windows (`win32`), Node.js `v24.22.0`, le `2026-12-29` ([QUALITY_REPORT.md](file:///c:/Users/lovej/Documents/Moniteur%20vinted/QUALITY_REPORT.md)).  
+> [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
+
+
+**Sources des mesures :** Exécutions locales réelles sur Windows (`win32`), Node.js `v24.22.0`, le `2026-12-29` ([QUALITY_REPORT.md](../QUALITY_REPORT.md)).  
 **Aucune donnée n'est extrapolée ou inventée.**
 
 ---
@@ -52,10 +55,10 @@ Résultat observé : **16 / 16 tests passés en `299,31 ms`** (`0` échec, `0` t
 
 | Suite | Nb tests | Scénarios couverts (données simulées) |
 |---|---|---|
-| [test/classifier.test.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/test/classifier.test.js) | 8 | Gunpla (grade, réf, P-Bandai, scellé, rejet monté/peint/custom), Monster High (personnage, G1/G2/G3, collection, boîte, défauts, faux positifs), Lots & Éditions limitées, Profil personnalisé, statut `uncertain`, `blockedSellers` & frais acheteur |
-| [test/valuation.test.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/test/valuation.test.js) | 2 | Calcul marge nette / ROI / confiance avec comparable fiable ; retour `null` sans comparable |
-| [test/pipeline.test.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/test/pipeline.test.js) | 5 | Nouvelle annonce, déduplication, baisse de prix, persistance après redémarrage, `AntiBlockGuard` 403/CAPTCHA + rédaction secrets, résilience échec Discord/Telegram, charge 250 annonces + détection régression auto-audit, aperçu avant activation, rejets repêchables, historique multi-baisses, digest, latences par étape |
-| [test/server.test.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/test/server.test.js) | 1 | `/health`, `/api/state` sans fuite de secrets, protection CSRF `403`, `start`/`pause`/`stop`, ingestion `/api/ingest`, favoris, export CSV, export/import profils JSON, aperçu profil |
+| [test/classifier.test.js](../test/classifier.test.js) | 8 | Gunpla (grade, réf, P-Bandai, scellé, rejet monté/peint/custom), Monster High (personnage, G1/G2/G3, collection, boîte, défauts, faux positifs), Lots & Éditions limitées, Profil personnalisé, statut `uncertain`, `blockedSellers` & frais acheteur |
+| [test/valuation.test.js](../test/valuation.test.js) | 2 | Calcul marge nette / ROI / confiance avec comparable fiable ; retour `null` sans comparable |
+| [test/pipeline.test.js](../test/pipeline.test.js) | 5 | Nouvelle annonce, déduplication, baisse de prix, persistance après redémarrage, `AntiBlockGuard` 403/CAPTCHA + rédaction secrets, résilience échec Discord/Telegram, charge 250 annonces + détection régression auto-audit, aperçu avant activation, rejets repêchables, historique multi-baisses, digest, latences par étape |
+| [test/server.test.js](../test/server.test.js) | 1 | `/health`, `/api/state` sans fuite de secrets, protection CSRF `403`, `start`/`pause`/`stop`, ingestion `/api/ingest`, favoris, export CSV, export/import profils JSON, aperçu profil |
 
 ---
 
@@ -85,4 +88,4 @@ const { createApp } = require('./src/server');
 "
 ```
 
-> **Note sur les concurrents :** Comme documenté dans [COMPETITOR_ANALYSIS.md](file:///c:/Users/lovej/Documents/Moniteur%20vinted/COMPETITOR_ANALYSIS.md), aucun concurrent commercial ou open-source étudié n'a publié de benchmark indépendant reproductible (`inconnu`). Les mesures ci-dessus concernent uniquement le traitement local de notre application.
+> **Note sur les concurrents :** Comme documenté dans [COMPETITOR_ANALYSIS.md](../COMPETITOR_ANALYSIS.md), aucun concurrent commercial ou open-source étudié n'a publié de benchmark indépendant reproductible (`inconnu`). Les mesures ci-dessus concernent uniquement le traitement local de notre application.
