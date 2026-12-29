@@ -1,4 +1,4 @@
-# Référence API HTTP & SSE — Nightshade Ultimate Ascended (`v2.0.0`)
+# Référence API HTTP & SSE — Nightshade Ultimate Ascended (`v2.1.0`)
 
 > [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
 
@@ -71,6 +71,7 @@ En-têtes appliqués sur `GET /` :
 | `POST` | `/api/listings/:profileId/:id/comparables` | Ajoute un comparable à l'annonce (`.../comparables/:compId/delete` pour supprimer) | `{ title, price, source?, similarity? }` |
 | `POST` | `/api/listings/:profileId/:id/financial` | Ajoute une écriture financière manuelle (`.../financial/:entryId/delete` pour supprimer) | `{ direction: "expense" \| "income", label, amount }` |
 | `POST` | `/api/listings/:profileId/:id/confirm-reference` | Confirme le modèle dans le Sanctuaire (`LocalVision`) | `{ label, productCode?, aliases? }` |
+| `DELETE` | `/api/references/:id` | Supprime une référence du Sanctuaire et invalide le cache `LocalVision` | — |
 
 ---
 

@@ -1,4 +1,4 @@
-# Guide Opérationnel Windows — Nightshade Ultimate Ascended (`v2.0.0`)
+# Guide Opérationnel Windows — Nightshade Ultimate Ascended (`v2.1.0`)
 
 > [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
 
@@ -46,6 +46,9 @@ node scripts\backup.js restore
 
 :: Restaurer une sauvegarde spécifique
 node scripts\backup.js restore backup-2026-12-29T00-25-19-742Z
+
+:: Importer une ancienne base nightshade-v6.db (lecture seule + SHA-256 + reçu JSON)
+node scripts\migrate-v6.js "C:\chemin\vers\nightshade-v6.db"
 ```
 
 ---

@@ -1,4 +1,4 @@
-# Architecture Technique — Nightshade Ultimate Ascended (`v2.0.0`)
+# Architecture Technique — Nightshade Ultimate Ascended (`v2.1.0`)
 
 > [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
 
@@ -125,7 +125,7 @@ stateDiagram-v2
 
 | Fichier | Responsabilité | Symboles exportés |
 |---|---|---|
-| [src/server.js](../src/server.js) | Serveur HTTP `127.0.0.1:3002`, flux SSE `/api/stream`, 34 routes REST, CSRF/CSP, export CSV/JSON, backup DB | `createApp(options)` |
+| [src/server.js](../src/server.js) | Serveur HTTP `127.0.0.1:3002`, flux SSE `/api/stream`, 35 routes REST, CSRF/CSP, export CSV/JSON, backup DB | `createApp(options)` |
 | [src/pipeline.js](../src/pipeline.js) | Orchestration multi-profils, file asynchrone, déduplication, `priceHistory`, quarantaine `rejectedItems`, `previewProfile`, `rescueRejected`, synchro SQLite | `MonitorManager` |
 | [src/database.js](../src/database.js) | Persistance relationnelle SQLite WAL (`node:sqlite`) : `listings`, comparables, écritures financières, Sanctuaire, santé radar, `saveListingsBatch` | `Repository`, `STATUSES`, `TRANSITIONS`, `quantile` |
 | [src/localVision.js](../src/localVision.js) | Reconnaissance locale par similarité textuelle + empreinte visuelle optionnelle et confirmation humaine | `LocalVision`, `VisualHasher`, `textSimilarity`, `hammingDistance`, `hashSimilarity`, `attributeLabel` |

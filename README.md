@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="Nightshade Ultimate Ascended v2.0.0" width="100%" />
+<img src="docs/assets/banner.svg" alt="Nightshade Ultimate Ascended v2.1.0" width="100%" />
 
 # Vinted Monitor — Nightshade Ultimate Ascended (`v2.1.0`)
 
@@ -25,7 +25,7 @@
 
 ---
 
-## Fonctionnalités clés (`v2.0.0`)
+## Fonctionnalités clés (`v2.1.0`)
 
 | Domaine | Capacités implémentées & vérifiées |
 |---|---|
@@ -97,15 +97,15 @@ node scripts\benchmark.js
 | Guide | Contenu détaillé |
 |---|---|
 | **[Architecture](docs/ARCHITECTURE.md)** | Diagrammes Mermaid, inventaire des 12 modules `src/*.js` (dont `database.js` et `localVision.js`) |
-| **[Référence API](docs/API_REFERENCE.md)** | Les 34 routes HTTP & SSE (dont Dossier, Workflow, Comparables, Finance, Sanctuaire, Santé, Backup, Reload cookies) |
+| **[Référence API](docs/API_REFERENCE.md)** | Les 35 routes HTTP & SSE (dont Dossier, Workflow, Comparables, Finance, Sanctuaire, Santé, Backup, Reload cookies) |
 | **[Scoring & Données](docs/SCORING_AND_DATA_MODEL.md)** | Modèle relationnel SQLite WAL, barèmes Gunpla/MH/Lots/Limités/Custom, `estimateMargin` & `analyzeComparables` |
 | **[Sécurité & CGU](docs/SECURITY_AND_COMPLIANCE.md)** | Modèle de menace local, `redactSecrets`, `AntiBlockGuard`, `requireCookies`, hygiène `cookies/` |
 | **[Design System](docs/DESIGN_SYSTEM.md)** | Direction artistique « Nightshade Vault », tokens 60/30/10, 6 modales WCAG 2.2 AA & 4 viewports |
-| **[Benchmarks & Qualité](docs/BENCHMARKS_AND_QUALITY.md)** | Mesures comparatives `v1.3.3` vs `v2.0.0`, couverture des `33/33` tests sur 6 suites |
-| **[Opérations Windows](docs/OPERATIONS_WINDOWS.md)** | Lancement Windows (`Node >= 22.5`), contournement `npm.ps1`, sauvegarde SQLite & JSON, session `scripts/auth.js` |
-| **[Roadmap](ROADMAP.md)** | Tableau de bord exécutif : **Phases 0–33 (`34 / 34` validées)** et matrice de traçabilité complète |
+| **[Benchmarks & Qualité](docs/BENCHMARKS_AND_QUALITY.md)** | Mesures comparatives `v1.3.3` vs `v2.1.0`, couverture des `35/35` tests sur 6 suites |
+| **[Opérations Windows](docs/OPERATIONS_WINDOWS.md)** | Lancement Windows (`Node >= 22.5`), contournement `npm.ps1`, sauvegarde SQLite & JSON, migration V6, session `scripts/auth.js` |
+| **[Roadmap](ROADMAP.md)** | Tableau de bord exécutif : **Phases 0–40 (`41 / 41` validées)** et matrice de traçabilité complète |
 | **[Veille concurrentielle](docs/COMPETITOR_ANALYSIS.md)** | 8 références publiques datées (`2026-12-29`) & matrice comparative 13 critères |
-| **[Changelog](CHANGELOG.md)** | Journal des versions (`v1.0.0` → `v2.0.0`) |
+| **[Changelog](CHANGELOG.md)** | Journal des versions (`v1.0.0` → `v2.1.0`) |
 
 ---
 
