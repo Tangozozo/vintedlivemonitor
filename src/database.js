@@ -25,6 +25,11 @@ function finite(value) {
   const num = Number(value);
   return Number.isFinite(num) ? num : null;
 }
+function httpError(message, status = 400) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
 function quantile(sorted, q) {
   if (!sorted.length) return null;
   const position = (sorted.length - 1) * q;
@@ -362,7 +367,7 @@ class Repository {
 
   updateRecognition(side, id, recognition) {
     const result = this.db.prepare('UPDATE listings SET recognition_json=? WHERE side=? AND id=?').run(stringify(recognition), side, String(id));
-    if (!result.changes) throw new Error('Annonce introuvable');
+    if (!result.changes) throw httpError('Annonce introuvable', 404);
     this.recordEvent(side, id, 'recognition_updated', {
       label: recognition?.label,
       confidence: recognition?.confidence
@@ -393,16 +398,16 @@ class Repository {
 
   updateWorkflow(side, id, input) {
     const listing = this.getListing(side, id);
-    if (!listing) throw new Error('Annonce introuvable');
+    if (!listing) throw httpError('Annonce introuvable', 404);
     const status = input.status || listing.status;
-    if (!STATUSES.includes(status)) throw new Error('Statut invalide');
+    if (!STATUSES.includes(status)) throw httpError('Statut invalide', 400);
     if (status !== listing.status && !TRANSITIONS[listing.status].includes(status)) {
-      throw new Error(`Transition interdite : ${listing.status} → ${status}`);
+      throw httpError(`Transition interdite : ${listing.status} → ${status}`, 400);
     }
     const purchasePrice = input.purchasePrice === undefined ? listing.purchasePrice : finite(input.purchasePrice);
     const salePrice = input.salePrice === undefined ? listing.salePrice : finite(input.salePrice);
-    if (['purchased', 'listed', 'sold'].includes(status) && !(purchasePrice > 0)) throw new Error("Le prix d'achat est requis");
-    if (status === 'sold' && !(salePrice > 0)) throw new Error('Le prix de vente est requis');
+    if (['purchased', 'listed', 'sold'].includes(status) && !(purchasePrice > 0)) throw httpError("Le prix d'achat est requis", 400);
+    if (status === 'sold' && !(salePrice > 0)) throw httpError('Le prix de vente est requis', 400);
     const now = Date.now();
     this.transaction(() => {
       this.db.prepare(`
@@ -464,14 +469,14 @@ class Repository {
   }
 
   addFinancialEntry(side, id, input) {
-    if (!this.getListing(side, id)) throw new Error('Annonce introuvable');
+    if (!this.getListing(side, id)) throw httpError('Annonce introuvable', 404);
     const direction = input.direction === 'income' ? 'income' : input.direction === 'expense' ? 'expense' : null;
-    if (!direction) throw new Error('Sens financier invalide');
+    if (!direction) throw httpError('Sens financier invalide', 400);
     const amount = finite(input.amount);
-    if (!(amount > 0 && amount < 1000000)) throw new Error('Montant invalide');
+    if (!(amount > 0 && amount < 1000000)) throw httpError('Montant invalide', 400);
     const category = String(input.category || 'other').trim().slice(0, 60);
     const label = String(input.label || category).trim().slice(0, 160);
-    if (!label) throw new Error('Libellé requis');
+    if (!label) throw httpError('Libellé requis', 400);
     const result = this.db.prepare(`
       INSERT INTO financial_entries(
         side,listing_id,direction,category,label,amount,occurred_at,note,source,linked_key,created_at
@@ -491,7 +496,7 @@ class Repository {
     const entry = this.db.prepare('SELECT source FROM financial_entries WHERE id=? AND side=? AND listing_id=?')
       .get(Number(entryId), side, String(listingId));
     if (!entry) return false;
-    if (entry.source !== 'manual') throw new Error('Cette écriture est liée au workflow');
+    if (entry.source !== 'manual') throw httpError('Cette écriture est liée au workflow', 400);
     const result = this.db.prepare('DELETE FROM financial_entries WHERE id=? AND side=? AND listing_id=?')
       .run(Number(entryId), side, String(listingId));
     if (result.changes) this.recordEvent(side, listingId, 'financial_entry_deleted', { entryId: Number(entryId) });
@@ -565,9 +570,9 @@ class Repository {
   }
 
   addComparable(side, id, input) {
-    if (!this.getListing(side, id)) throw new Error('Annonce introuvable');
+    if (!this.getListing(side, id)) throw httpError('Annonce introuvable', 404);
     const price = finite(input.price);
-    if (!(price > 0 && price < 100000)) throw new Error('Prix comparable invalide');
+    if (!(price > 0 && price < 100000)) throw httpError('Prix comparable invalide', 400);
     const result = this.db.prepare(`
       INSERT INTO comparables(side,listing_id,source,title,price,condition_label,url,sold_at,similarity,captured_at)
       VALUES(?,?,?,?,?,?,?,?,?,?)
@@ -593,7 +598,7 @@ class Repository {
 
   addReference(side, listing, input, visualHash = null) {
     const label = String(input.label || '').trim().slice(0, 200);
-    if (!label) throw new Error('Le libellé de référence est requis');
+    if (!label) throw httpError('Le libellé de référence est requis', 400);
     const aliases = Array.isArray(input.aliases) ? input.aliases.map(String).map(x => x.trim()).filter(Boolean).slice(0, 30) : [];
     const accessories = Array.isArray(input.expectedAccessories)
       ? input.expectedAccessories.map(String).map(value => value.trim()).filter(Boolean).slice(0, 80)
@@ -656,9 +661,9 @@ class Repository {
 
   addReferencePhoto(referenceId, input, options = {}) {
     const reference = this.db.prepare('SELECT id,side FROM reference_items WHERE id=?').get(Number(referenceId));
-    if (!reference) throw new Error('Référence introuvable');
+    if (!reference) throw httpError('Référence introuvable', 404);
     const url = String(input.url || '').trim().slice(0, 2000);
-    if (!/^https?:\/\//i.test(url)) throw new Error('URL de photo invalide');
+    if (!/^https?:\/\//i.test(url)) throw httpError('URL de photo invalide', 400);
     const existing = this.db.prepare('SELECT id FROM reference_photos WHERE reference_id=? AND url=?').get(Number(referenceId), url);
     if (existing) return existing.id;
     const result = this.db.prepare('INSERT INTO reference_photos(reference_id,url,visual_hash,angle_label,created_at) VALUES(?,?,?,?,?)')

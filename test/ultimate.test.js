@@ -132,3 +132,74 @@ test('Nightshade Ultimate : analyzeComparables filtre les valeurs atypiques et r
   assert.equal(ok.verdict, 'strong');
   assert.equal(ok.rejectedCount, 1);
 });
+
+test('Phase 36 : statuts HTTP 400/404 métier et resynchronisation SQLite ↔ mémoire au redémarrage', async () => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'vm-p36-'));
+  let app1;
+  let app2;
+  try {
+    app1 = await createApp({ dataDir: dir, config: { sourceMode: 'simulator' }, notifications: { local: false } });
+    await new Promise(resolve => app1.server.listen(0, '127.0.0.1', resolve));
+    const base1 = `http://127.0.0.1:${app1.server.address().port}`;
+    const st1 = await fetch(`${base1}/api/state`).then(r => r.json());
+    const h1 = { 'Content-Type': 'application/json', 'X-CSRF-Token': st1.csrfToken };
+
+    await fetch(`${base1}/api/ingest`, {
+      method: 'POST',
+      headers: h1,
+      body: JSON.stringify({
+        profileId: 'gunpla',
+        item: { id: 'p36-1', title: 'Bandai MG Zeta Gundam neuf scellé', price: { amount: '55' } }
+      })
+    });
+
+    // 1. Erreurs métier -> 400 / 404 (jamais 500)
+    const badTransition = await fetch(`${base1}/api/listings/gunpla/p36-1/workflow`, {
+      method: 'POST',
+      headers: h1,
+      body: JSON.stringify({ status: 'sold', salePrice: 90 })
+    });
+    assert.equal(badTransition.status, 400);
+
+    const badComparable = await fetch(`${base1}/api/listings/gunpla/p36-1/comparables`, {
+      method: 'POST',
+      headers: h1,
+      body: JSON.stringify({ title: 'Invalide', price: -10 })
+    });
+    assert.equal(badComparable.status, 400);
+
+    const missingListing = await fetch(`${base1}/api/listings/gunpla/does-not-exist/workflow`, {
+      method: 'POST',
+      headers: h1,
+      body: JSON.stringify({ status: 'review' })
+    });
+    assert.equal(missingListing.status, 404);
+
+    // 2. Mise à jour workflow + Sanctuaire puis redémarrage complet
+    await fetch(`${base1}/api/listings/gunpla/p36-1/workflow`, {
+      method: 'POST',
+      headers: h1,
+      body: JSON.stringify({ status: 'review', notes: 'Note persistée SQLite' })
+    });
+    await fetch(`${base1}/api/listings/gunpla/p36-1/confirm-reference`, {
+      method: 'POST',
+      headers: h1,
+      body: JSON.stringify({ label: 'Bandai MG Zeta Gundam' })
+    });
+    await app1.close();
+    app1 = null;
+
+    app2 = await createApp({ dataDir: dir });
+    const synced = app2.manager.itemsByKey.get('gunpla:p36-1');
+    assert.ok(synced);
+    assert.equal(synced.workflowStatus, 'review');
+    assert.equal(synced.notes, 'Note persistée SQLite');
+    assert.equal(synced.recognition?.label, 'Bandai MG Zeta Gundam');
+    await app2.close();
+    app2 = null;
+  } finally {
+    if (app1) await app1.close();
+    if (app2) await app2.close();
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});

@@ -73,6 +73,13 @@ class MonitorManager extends EventEmitter {
     for (const it of this.items) {
       if (it?.profileId && it?.id) this.itemsByKey.set(`${it.profileId}:${it.id}`, it);
     }
+    if (this.repository) {
+      for (const profileId of this.profiles.keys()) {
+        for (const dbListing of this.repository.getListings(profileId, 600)) {
+          this.syncListingFromDb(profileId, dbListing);
+        }
+      }
+    }
     this.rejectedItems = Array.isArray(savedState.rejectedItems) ? savedState.rejectedItems.slice(0, 100) : [];
     this.seen = new Set(Array.isArray(savedState.seen) ? savedState.seen : []);
     this.prices = savedState.prices && typeof savedState.prices === 'object' ? savedState.prices : {};

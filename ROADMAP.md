@@ -19,7 +19,7 @@
 | **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **5 / 5 Validées** |
 | **Série VIII — Refonte Visuelle Haut de Gamme** | `v1.3.0` | Audit visuel anti-slop, Design System Nightshade Vault, SVG vectoriels, dashboard centré annonces, responsive 4 tailles & motion | Phases 28 à 32 | **5 / 5 Validées** |
 | **Série IX — Fusion Nightshade Ultimate Ascended** | `v2.0.0` | Socle SQLite WAL (`node:sqlite`), `LocalVision` Sanctuaire, workflow 7 statuts, registre financier réel, `analyzeComparables`, santé radar, session `vinted-v4` & UI Nightshade Vault unifiée | Phase 33 | **1 / 1 Validée** |
-| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **2 / 7 Validées** |
+| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **3 / 7 Validées** |
 
 ---
 
@@ -458,7 +458,8 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
   3. Ajouter des tests dédiés dans `test/ultimate.test.js` (redémarrage après workflow + réponse HTTP `400`).
 - **Critères de réussite :** Persistance workflow/notes/Sanctuaire vérifiée après redémarrage complet de `createApp()`, HTTP `400` vérifié.
 - **Tests :** `node --test test/ultimate.test.js`.
-- **Statut :** `à faire`
+- **Résultat observé :** `init()` resynchronise `workflowStatus`, `notes` et `recognition` depuis `data/nightshade.db` ; erreurs métier renvoient HTTP `400`/`404` (`34/34` tests verts).
+- **Statut :** `validé`
 
 ### Phase 37 — Responsive mobile `#detailModal` & QA visuelle réelle des 3 modales (`V2-07`)
 - **Objectif :** Rendre `#detailModal`, `#sanctuaryModal` et `#healthModal` parfaitement utilisables sur mobile (`390×844`), tablette (`820×1024`) et desktop (`1440×900`).
