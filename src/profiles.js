@@ -21,6 +21,7 @@ const DEFAULT_PROFILES = [
     description: 'Grades, références, P-Bandai, kits scellés vs montés/peints/customisés.',
     searches: ['gunpla bandai', 'gundam maquette', 'p-bandai gunpla', 'master grade gundam'],
     keywords: ['gunpla', 'gundam', 'bandai'],
+    synonyms: { rx78: 'rx-78', pbandai: 'p-bandai', verka: 'ver.ka' },
     excludeKeywords: ['deja monte', 'déjà monté', 'monte', 'monté', 'assemble', 'assemblé', 'built', 'painted', 'peint', 'custom', 'kitbash', 'bootleg', 'contrefacon'],
     brands: ['bandai'],
     blockedSellers: [],
@@ -46,6 +47,7 @@ const DEFAULT_PROFILES = [
     description: 'Personnages, générations G1/G2/G3, collections, boîte, accessoires et défauts.',
     searches: ['monster high poupée', 'monster high g1', 'draculaura monster high', 'monster high skullector'],
     keywords: ['monster high'],
+    synonyms: { mh: 'monster high', dracu: 'draculaura', frankie: 'frankie stein', clawdeen: 'clawdeen wolf', cleo: 'cleo de nile', lagoona: 'lagoona blue', skul: 'skullector' },
     excludeKeywords: ['monster energy', 'boisson', 'canette', 't-shirt', 'tee shirt', 'poster', 'perruque cosplay', 'fake', 'contrefacon'],
     brands: ['mattel', 'monster high'],
     blockedSellers: [],
@@ -71,6 +73,7 @@ const DEFAULT_PROFILES = [
     description: 'Ventes en gros, débarras, collections complètes, cartons et greniers.',
     searches: ['lot gunpla', 'lot monster high', 'collection bandai lot', 'debarras jouets collection'],
     keywords: ['lot', 'lots', 'collection', 'debarras', 'vrac', 'ensemble', 'carton', 'grenier', 'cave'],
+    synonyms: { ens: 'ensemble' },
     excludeKeywords: ['unite', 'unité', 'piece seule', 'pièce seule', 'individuel', 'monte', 'peint'],
     brands: [],
     blockedSellers: [],
@@ -96,6 +99,7 @@ const DEFAULT_PROFILES = [
     description: 'P-Bandai, Skullector, Haunt Couture, Gundam Base, éditions numérotées.',
     searches: ['p-bandai', 'monster high skullector', 'haunt couture', 'gundam base limited'],
     keywords: ['p-bandai', 'pbandai', 'premium bandai', 'gundam base', 'skullector', 'haunt couture', 'limited', 'edition limitee', 'collector', 'exclusive', 'numerotee'],
+    synonyms: { pbandai: 'p-bandai', skul: 'skullector', 'ed lim': 'edition limitee' },
     excludeKeywords: ['bootleg', 'contrefacon', 'fake', 'copie', 'replica', 'monte', 'peint'],
     brands: [],
     blockedSellers: [],
@@ -123,6 +127,17 @@ function cleanStringList(input, max = 30) {
   return input.map(v => String(v ?? '').trim()).filter(Boolean).slice(0, max);
 }
 
+function cleanSynonyms(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(input)) {
+    const key = normalize(k);
+    const val = normalize(v);
+    if (key && val && Object.keys(out).length < 40) out[key] = val;
+  }
+  return out;
+}
+
 function sanitizeProfile(input, existing = null) {
   const base = existing || {
     id: slugifyId(input.id || input.label || 'custom'),
@@ -134,6 +149,7 @@ function sanitizeProfile(input, existing = null) {
     description: 'Profil personnalisé',
     searches: [],
     keywords: [],
+    synonyms: {},
     excludeKeywords: [],
     brands: [],
     blockedSellers: [],
@@ -159,6 +175,7 @@ function sanitizeProfile(input, existing = null) {
     description: input.description !== undefined ? String(input.description).trim().slice(0, 180) : base.description,
     searches: input.searches !== undefined ? cleanStringList(input.searches, 20) : base.searches,
     keywords: input.keywords !== undefined ? cleanStringList(input.keywords, 40) : base.keywords,
+    synonyms: input.synonyms !== undefined ? cleanSynonyms(input.synonyms) : (base.synonyms || {}),
     excludeKeywords: input.excludeKeywords !== undefined ? cleanStringList(input.excludeKeywords, 40) : base.excludeKeywords,
     brands: input.brands !== undefined ? cleanStringList(input.brands, 20).map(normalize) : base.brands,
     blockedSellers: input.blockedSellers !== undefined ? cleanStringList(input.blockedSellers, 50).map(normalize) : (base.blockedSellers || []),

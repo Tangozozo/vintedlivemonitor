@@ -37,6 +37,7 @@ En-têtes appliqués sur `GET /` :
 | `GET` | `/api/audit` | Dernier audit et historique | `{ latest, history }` |
 | `GET` | `/api/export.csv` | Export CSV UTF-8 BOM des annonces | Fichier `vinted-monitor-<ts>.csv` |
 | `GET` | `/api/profiles/export` | Export JSON de tous les profils | Fichier `vinted-profiles-<ts>.json` |
+| `GET` | `/api/comparables/export` | Export JSON des comparables issus des favoris & retours pertinents | Fichier `vinted-comparables-<ts>.json` |
 
 ### Routes `POST` et `DELETE` (protégées par CSRF)
 

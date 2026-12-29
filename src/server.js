@@ -11,7 +11,7 @@ const { Notifier } = require('./notifier');
 const { MetricsCollector } = require('./metrics');
 const { MonitorManager } = require('./pipeline');
 const { exportProfiles, importProfiles } = require('./profiles');
-const { csvCell, redactSecrets } = require('./utils');
+const { csvCell, redactSecrets, normalize, percentile } = require('./utils');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -226,6 +226,34 @@ async function createApp(options = {}) {
         'Content-Disposition': `attachment; filename="vinted-profiles-${Date.now()}.json"`
       });
       return res.end(data);
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/comparables/export') {
+      const groups = new Map();
+      for (const item of manager.items) {
+        const isFav = manager.favorites.has(`${item.profileId}:${item.id}`);
+        const isRel = item.feedback?.verdict === 'relevant';
+        if (!isFav && !isRel) continue;
+        if (!Number.isFinite(item.price) || item.price <= 0) continue;
+        const key = normalize((item.tags?.length ? item.tags.slice(0, 3).join(' ') : item.title).slice(0, 60));
+        if (!key) continue;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item.price);
+      }
+      const comparables = {};
+      for (const [key, prices] of groups.entries()) {
+        comparables[key] = {
+          medianPrice: percentile(prices, 50),
+          comparableCount: prices.length,
+          source: 'Favoris & retours pertinents locaux'
+        };
+      }
+      const body = JSON.stringify(comparables, null, 2);
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="vinted-comparables-${Date.now()}.json"`
+      });
+      return res.end(body);
     }
 
     if (req.method === 'GET' && url.pathname === '/api/export.csv') {

@@ -179,6 +179,28 @@ test('Phase 21 : persistance theme et sourceMode dans ui-prefs.json après redé
     const st2 = await fetch(`${base2}/api/state`).then(r => r.json());
     assert.equal(st2.theme, 'crypt-minimal');
     assert.equal(st2.sourceMode, 'simulator');
+
+    // Phase 22 : export comparables depuis favoris / retours pertinents
+    const st2Fresh = await fetch(`${base2}/api/state`).then(r => r.json());
+    const h2 = { 'Content-Type': 'application/json', 'X-CSRF-Token': st2Fresh.csrfToken };
+    await fetch(`${base2}/api/ingest`, {
+      method: 'POST',
+      headers: h2,
+      body: JSON.stringify({
+        profileId: 'gunpla',
+        item: { id: 'comp-1', title: 'Bandai MG Sazabi neuf scellé', price: { amount: '95' } }
+      })
+    });
+    await fetch(`${base2}/api/items/comp-1/favorite`, {
+      method: 'POST',
+      headers: h2,
+      body: JSON.stringify({ profileId: 'gunpla' })
+    });
+    const comps = await fetch(`${base2}/api/comparables/export`).then(r => r.json());
+    const keys = Object.keys(comps);
+    assert.ok(keys.length >= 1);
+    assert.equal(comps[keys[0]].medianPrice, 95);
+    assert.equal(comps[keys[0]].comparableCount, 1);
   } finally {
     if (app1) await app1.close();
     if (app2) await app2.close();

@@ -204,3 +204,31 @@ test('Négations françaises Gunpla et frontières de mots Monster High (AUD-01,
   }, profiles['monster-high']);
   assert.equal(mhNude.attributes.defect, 'nue');
 });
+
+test('Phase 22 : synonymes par profil réduisent les cas uncertain sur abréviations vendeurs (AUD-19)', () => {
+  const mhAbbr = classifyItem({
+    id: '17',
+    title: 'MH Dracu G1 complète avec sa tenue',
+    description: 'Poupée originale avec chaussures incluses.',
+    price: { amount: '55' },
+    status: 'Très bon état',
+    photo: { url: 'https://example.test/17.jpg' }
+  }, profiles['monster-high']);
+  assert.equal(mhAbbr.accepted, true);
+  assert.equal(mhAbbr.status, 'match');
+  assert.equal(mhAbbr.attributes.character, 'draculaura');
+  assert.equal(mhAbbr.attributes.generation, 'G1');
+
+  const gunplaAbbr = classifyItem({
+    id: '18',
+    title: 'Bandai RX78 MG VerKa neuf scellé',
+    description: 'Maquette sous blister.',
+    price: { amount: '65' },
+    status: 'Neuf avec étiquette',
+    photo: { url: 'https://example.test/18.jpg' }
+  }, profiles.gunpla);
+  assert.equal(gunplaAbbr.accepted, true);
+  assert.equal(gunplaAbbr.status, 'match');
+  assert.equal(gunplaAbbr.attributes.reference, 'RX-78');
+  assert.equal(gunplaAbbr.attributes.isRare, true);
+});

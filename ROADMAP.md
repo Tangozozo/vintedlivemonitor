@@ -15,7 +15,7 @@
 | **Série III — Correctifs Critiques P0** | `v1.1.1` | Conformité CSP `style-src 'self'` (zéro `style=` inline) + regex Gunpla/MH avec négations françaises | Phases 15 à 16 | **2 / 2 Terminées** |
 | **Série IV — Fiabilité, Réseau & Windows** | `v1.1.2` | Timeouts `fetch`, Telegram 1024 car., validation `photo`, `req.destroy()`, concurrence `processQueue`, purge `prices`, `.tmp`, `START-WINDOWS.bat`, rotation backups | Phases 17 à 19 | **3 / 3 Terminées** |
 | **Série V — Accessibilité WCAG 2.2 & UX** | `v1.3.1` | Import clavier, focus trap modales, persistance `theme`/`sourceMode`, `previewProfile` enrichi | Phases 20 à 21 | **2 / 2 Validées** |
-| **Série VI — Intelligence Métier** | `v1.3.0` | Dictionnaire synonymes par profil, export comparables depuis favoris, connecteur exemple `/api/ingest` | Phase 22 | **0 / 1 Planifiée** |
+| **Série VI — Intelligence Métier** | `v1.3.2` | Dictionnaire synonymes par profil, export comparables depuis favoris, connecteur exemple `/api/ingest` | Phase 22 | **1 / 1 Validée** |
 | **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **4 / 5 Validées** |
 | **Série VIII — Refonte Visuelle Haut de Gamme** | `v1.3.0` | Audit visuel anti-slop, Design System Nightshade Vault, SVG vectoriels, dashboard centré annonces, responsive 4 tailles & motion | Phases 28 à 32 | **5 / 5 Validées** |
 
@@ -192,7 +192,8 @@ Chaque critique identifiée lors de l'auto-audit multi-personas est rattachée �
 - **Fichiers concernés** : `src/profiles.js`, `src/classifier.js`, `src/server.js`, `README.md`, `test/classifier.test.js`.
 - **Dépendances** : Série V.
 - **Critères de réussite** : Réduction mesurée des statuts `uncertain` sur un jeu d'abréviations vendeurs.
-- **Statut** : `Planifiée`
+- **Résultat observé :** `synonyms` configurables (`mh`, `dracu`, `rx78`, `verka`, `skul`), `GET /api/comparables/export` actif et [scripts/ingest-example.js](scripts/ingest-example.js) livré ; `29/29` tests verts.
+- **Statut** : `validé`
 
 ---
 

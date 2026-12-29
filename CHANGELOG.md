@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [1.3.2 — Phase 22] — 2026-12-29
+### Intelligence Métier & Écosystème
+- **Phase 22 (`AUD-19`)** :
+  - Dictionnaire `synonyms` configurable par profil dans `src/profiles.js` et appliqué dans `src/classifier.js` (`mh → monster high`, `dracu → draculaura`, `rx78 → rx-78`, `verka → ver.ka`, `skul → skullector`).
+  - Endpoint `GET /api/comparables/export` (`src/server.js`) générant un fichier JSON de comparables vérifiés depuis les favoris et retours pertinents.
+  - Script exemple documenté `scripts/ingest-example.js` pour pousser des alertes autorisées vers `POST /api/ingest`.
+  - Tests automatisés ajoutés (`29/29` tests verts).
+
 ## [1.3.1 — Phase 21] — 2026-12-29
 ### Fluidité SSE, Persistance UI & Aperçu réaliste
 - **Phase 21 (`AUD-16`, `AUD-17`, `AUD-18`)** :

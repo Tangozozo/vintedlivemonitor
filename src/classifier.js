@@ -83,6 +83,27 @@ function matchesTerm(text, term, { allowNegation = true } = {}) {
   return re.test(text);
 }
 
+function applySynonyms(text, synonyms = {}) {
+  if (!synonyms || typeof synonyms !== 'object') return text;
+  let result = text;
+  for (const [abbr, target] of Object.entries(synonyms)) {
+    const normAbbr = normalize(abbr);
+    const normTarget = normalize(target);
+    if (!normAbbr || !normTarget) continue;
+    const cacheKey = `syn:${normAbbr}`;
+    let re = REGEX_CACHE.get(cacheKey);
+    if (!re) {
+      re = new RegExp(`\\b${escapeRegex(normAbbr)}\\b`, 'g');
+      if (REGEX_CACHE.size >= MAX_REGEX_CACHE) {
+        REGEX_CACHE.delete(REGEX_CACHE.keys().next().value);
+      }
+      REGEX_CACHE.set(cacheKey, re);
+    }
+    result = result.replace(re, normTarget);
+  }
+  return result;
+}
+
 function normalizeListing(raw, sourceId = 'vinted') {
   const id = String(raw?.id ?? raw?.item_id ?? '').trim();
   const title = String(raw?.title || '').trim();
@@ -120,7 +141,7 @@ function normalizeListing(raw, sourceId = 'vinted') {
 }
 
 function checkCommonFilters(item, profile) {
-  const text = normalize(`${item.title} ${item.description} ${item.brand}`);
+  const text = applySynonyms(normalize(`${item.title} ${item.description} ${item.brand}`), profile.synonyms);
   if (profile.blockedSellers?.length && item.seller) {
     const sellerNorm = normalize(item.seller);
     if (profile.blockedSellers.includes(sellerNorm)) {
