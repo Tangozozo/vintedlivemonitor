@@ -2,13 +2,13 @@
 
 <img src="docs/assets/banner.svg" alt="Vinted Monitor — Nightshade Vault" width="100%" />
 
-# Vinted Monitor — Nightshade Vault (`v1.3.3`)
+# Vinted Monitor — Nightshade Ultimate Ascended (`v2.0.0`)
 
-**Moniteur local d’annonces Vinted, rapide, fiable et autonome en suivi de qualité — Node.js `>= 20` pur, zéro dépendance npm externe.**
+**Moniteur local d’annonces Vinted, rapide, fiable et autonome en suivi de qualité — Node.js `>= 22.5` pur (`node:sqlite` intégré), zéro dépendance npm externe.**
 
 [![CI](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml)
-![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D%2020%20(zero--dep)-339933)
-![Tests 30/30](https://img.shields.io/badge/Tests-30%2F30%20passing-brightgreen)
+![Node.js >= 22.5](https://img.shields.io/badge/Node.js-%3E%3D%2022.5%20(zero--dep)-339933)
+![Tests 33/33](https://img.shields.io/badge/Tests-33%2F33%20passing-brightgreen)
 ![License MIT](https://img.shields.io/badge/License-MIT-blue)
 
 [Architecture](#architecture--pipeline) · [Performances](#performances-mesurées) · [Documentation](#documentation-complète) · [Démarrage Windows](#démarrage-rapide-windows) · [Limites Vinted](#limites-réelles-des-sources-vinted)

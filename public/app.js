@@ -19,6 +19,7 @@ let savedOnly = false;
 let loading = false;
 let lastModalTrigger = null;
 let pendingRender = false;
+let activeDetailKey = null;
 
 function isUserBusy() {
   if ($('.modal.open')) return true;
@@ -169,6 +170,10 @@ function renderCardHtml(item, compact = false, animate = false) {
     ? `<details class="breakdown-details"><summary>Détail du score</summary><div class="breakdown-list">${item.breakdown.map(b => `${esc(b.label)}: ${b.points >= 0 ? '+' : ''}${b.points}`).join(' · ')}</div></details>`
     : '';
 
+  const wfLabel = item.workflowStatus && item.workflowStatus !== 'new'
+    ? `<span class="workflow-pill">${esc(item.workflowStatus)}</span>`
+    : '';
+
   const mediaHtml = item.photo
     ? `<img src="${esc(item.photo)}" alt="${esc(item.title)}" data-domain-label="${esc(item.profileLabel)}" loading="lazy" decoding="async">`
     : `<div class="img-placeholder">${esc(item.profileLabel)}<br>Aperçu indisponible</div>`;
@@ -183,12 +188,13 @@ function renderCardHtml(item, compact = false, animate = false) {
       <h4>${esc(item.title)}</h4>
       ${priceHtml}
       ${historyHtml}
-      <div class="tags">${(item.tags || []).slice(0, 4).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+      <div class="tags">${wfLabel}${(item.tags || []).slice(0, 4).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
       ${uncertainHtml}
       ${valuationHtml}
       ${breakdownHtml}
       <div class="profile-actions">
         <a class="goth-btn" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Ouvrir</a>
+        <button class="goth-btn" data-item-detail="${esc(item.id)}" data-prof="${esc(item.profileId)}">Dossier</button>
         <button class="goth-btn ${fav ? 'primary' : ''}" data-item-fav="${esc(item.id)}" data-prof="${esc(item.profileId)}">${fav ? '♥ Favori' : '♡ Favori'}</button>
         ${!compact ? `<button class="goth-btn ${item.feedback?.verdict === 'relevant' ? 'primary' : ''}" data-item-good="${esc(item.id)}" data-prof="${esc(item.profileId)}" title="Confirmer pertinent">👍 Pertinent</button>` : ''}
         ${!compact ? `<button class="goth-btn ${item.feedback?.verdict === 'misclassified' ? 'danger' : ''}" data-item-bad="${esc(item.id)}" data-prof="${esc(item.profileId)}" title="Signaler non pertinent">⚑ Non pertinent</button>` : ''}
@@ -234,6 +240,15 @@ function renderOps() {
   $('#auditSummary').innerHTML = a
     ? `<b>Dernier audit (${fmtTime(a.ts)}) :</b> ${a.regressions.length ? esc(a.regressions.join(' ; ')) : 'Aucune régression.'}<br>Prochaine action : ${esc(a.improvements?.[0]?.action || 'RAS')}`
     : 'Aucun audit exécuté pour le moment.';
+
+  const fin = state.portfolioFinancial || { expenses: 0, income: 0, net: 0, roi: 0, trackedObjects: 0 };
+  const rel = state.reliability || { status: 'idle', successRate: 100, openIncidents: 0 };
+  $('#financePanel').innerHTML = `
+    <div class="kv"><span>Dépenses / Recettes</span><b>${money(fin.expenses)} / ${money(fin.income)}</b></div>
+    <div class="kv"><span>Net réel portefeuille</span><b class="${fin.net >= 0 ? 'pos-val' : 'neg-val'}">${money(fin.net)} (ROI ${fin.roi}%)</b></div>
+    <div class="kv"><span>Références Sanctuaire</span><b>${state.referencesCount || 0} modèle(s)</b></div>
+    <div class="kv"><span>Santé radar</span><b>${esc(rel.status)} (${rel.successRate}% · ${rel.openIncidents} incident(s))</b></div>
+  `;
 
   $('#activityPanel').innerHTML = state.activity.slice(0, 20).map(ev =>
     `<div class="activity-item">[${fmtTime(ev.ts)}] <b>${esc(ev.type)}</b> — ${esc(ev.message)}</div>`
@@ -355,6 +370,12 @@ document.addEventListener('click', async e => {
     try {
       if (action === 'openProfileModal') openProfileModal(null);
       else if (action === 'openNotifModal') openNotifModal();
+      else if (action === 'openSanctuaryModal') await openSanctuaryModal();
+      else if (action === 'openHealthModal') await openHealthModal();
+      else if (action === 'backupDb') {
+        const res = await api('/api/backup', { method: 'POST', body: '{}' });
+        toast(`Sauvegarde SQLite créée (${res.file}).`);
+      }
       else if (action === 'closeModals') closeModals();
       else if (action === 'exportCsv') window.location.assign('/api/export.csv');
       else if (action === 'exportProfiles') window.location.assign('/api/profiles/export');
@@ -401,6 +422,38 @@ document.addEventListener('click', async e => {
     } catch (err) {
       toast(err.message);
     }
+    return;
+  }
+
+  const detailBtn = e.target.closest('[data-item-detail]');
+  if (detailBtn) {
+    try {
+      await openDetailModal(detailBtn.dataset.prof, detailBtn.dataset.itemDetail);
+    } catch (err) {
+      toast(err.message);
+    }
+    return;
+  }
+
+  const delCompBtn = e.target.closest('[data-del-comp]');
+  if (delCompBtn && activeDetailKey) {
+    try {
+      const [side, id] = activeDetailKey;
+      const d = await api(`/api/listings/${encodeURIComponent(side)}/${encodeURIComponent(id)}/comparables/${encodeURIComponent(delCompBtn.dataset.delComp)}/delete`, { method: 'POST', body: '{}' });
+      renderDetailModal(d);
+      await loadState();
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  const delFinBtn = e.target.closest('[data-del-fin]');
+  if (delFinBtn && activeDetailKey) {
+    try {
+      const [side, id] = activeDetailKey;
+      const d = await api(`/api/listings/${encodeURIComponent(side)}/${encodeURIComponent(id)}/financial/${encodeURIComponent(delFinBtn.dataset.delFin)}/delete`, { method: 'POST', body: '{}' });
+      renderDetailModal(d);
+      await loadState();
+    } catch (err) { toast(err.message); }
     return;
   }
 
@@ -663,3 +716,163 @@ setInterval(() => {
     }
   }
 }, 1000);
+
+function renderDetailModal(d) {
+  activeDetailKey = [d.side, d.id];
+  $('#detailModalTitle').textContent = `${d.title} (${money(d.price)})`;
+  const v = d.valuation;
+  const valHtml = v && v.sampleCount > 0
+    ? `<div class="kv"><span>Verdict (${v.sampleCount} comp., conf. ${v.confidence}%)</span><b>${esc(v.verdict)} · Médiane ${money(v.market?.median)}</b></div>
+       <div class="kv"><span>Net médian estimé</span><b class="${v.median?.netProfit >= 0 ? 'pos-val' : 'neg-val'}">${money(v.median?.netProfit)} (ROI ${v.median?.roi}%)</b></div>`
+    : `<div class="hint">${esc(v?.reasons?.[0] || 'Ajoute au moins 3 comparables pour estimer la marge.')}</div>`;
+
+  const rec = d.recognition || { label: 'Non identifié', confidence: 0, status: 'unknown', method: 'règles', signals: [] };
+  const f = d.financialSummary || { expenses: 0, income: 0, net: 0, roi: 0 };
+
+  $('#detailBody').innerHTML = `
+    <section class="detail-section">
+      <h4>Workflow &amp; Notes</h4>
+      <form id="wfForm" class="detail-inline-form">
+        <select id="wfStatus">
+          ${['new', 'review', 'favorite', 'ignored', 'purchased', 'listed', 'sold'].map(s => `<option value="${s}" ${d.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+        <input id="wfPurchase" type="number" step="0.01" placeholder="Achat €" value="${d.purchasePrice ?? ''}">
+        <input id="wfSale" type="number" step="0.01" placeholder="Vente €" value="${d.salePrice ?? ''}">
+        <input id="wfNotes" placeholder="Notes personnelles" value="${esc(d.notes || '')}">
+        <button type="submit" class="goth-btn primary">Enregistrer</button>
+      </form>
+      <div class="hint">Historique prix : ${(d.prices || []).map(p => money(p.price)).join(' → ') || money(d.price)}</div>
+    </section>
+
+    <section class="detail-section">
+      <h4>Reconnaissance &amp; Sanctuaire</h4>
+      <div class="kv"><span>Modèle détecté</span><b>${esc(rec.label)} (${rec.confidence}% · ${esc(rec.status)})</b></div>
+      <div class="hint">${esc((rec.signals || []).join(' · '))}</div>
+      <form id="refConfirmForm" class="detail-inline-form">
+        <input id="refLabel" placeholder="Nom officiel de référence" value="${esc(rec.label && rec.label !== 'Modèle non identifié' ? rec.label : d.title)}" required>
+        <input id="refCode" placeholder="Code / Réf (optionnel)">
+        <button type="submit" class="goth-btn">Confirmer dans le Sanctuaire</button>
+      </form>
+    </section>
+
+    <section class="detail-section">
+      <h4>Comparables &amp; Valorisation</h4>
+      ${valHtml}
+      <form id="compForm" class="detail-inline-form">
+        <input id="compTitle" placeholder="Titre comparable" required>
+        <input id="compPrice" type="number" step="0.01" min="0.5" placeholder="Prix €" required>
+        <button type="submit" class="goth-btn">Ajouter</button>
+      </form>
+      <div class="stack-list">
+        ${(d.comparables || []).map(c => `<div class="kv"><span>${esc(c.title)}</span><b>${money(c.price)} <button type="button" class="goth-btn danger" data-del-comp="${c.id}">✕</button></b></div>`).join('')}
+      </div>
+    </section>
+
+    <section class="detail-section">
+      <h4>Registre financier réel</h4>
+      <div class="kv"><span>Dépenses / Recettes</span><b>${money(f.expenses)} / ${money(f.income)}</b></div>
+      <div class="kv"><span>Net réel</span><b class="${f.net >= 0 ? 'pos-val' : 'neg-val'}">${money(f.net)} (ROI ${f.roi}%)</b></div>
+      <form id="finForm" class="detail-inline-form">
+        <select id="finDir"><option value="expense">Dépense</option><option value="income">Recette</option></select>
+        <input id="finLabel" placeholder="Libellé (port, frais, revente)" required>
+        <input id="finAmount" type="number" step="0.01" min="0.01" placeholder="Montant €" required>
+        <button type="submit" class="goth-btn">Ajouter</button>
+      </form>
+      <div class="stack-list">
+        ${(d.financialEntries || []).map(en => `<div class="kv"><span>${esc(en.label)} (${esc(en.direction)})</span><b>${money(en.amount)} ${en.source === 'manual' ? `<button type="button" class="goth-btn danger" data-del-fin="${en.id}">✕</button>` : ''}</b></div>`).join('')}
+      </div>
+    </section>
+  `;
+}
+
+async function openDetailModal(side, id) {
+  const detail = await fetch(`/api/listings/${encodeURIComponent(side)}/${encodeURIComponent(id)}`).then(r => {
+    if (!r.ok) throw new Error('Dossier introuvable');
+    return r.json();
+  });
+  renderDetailModal(detail);
+  if (!$('#detailModal').classList.contains('open')) openModal($('#detailModal'));
+}
+
+async function openSanctuaryModal(profileId = '') {
+  const sel = $('#sanctuaryProfileFilter');
+  sel.innerHTML = `<option value="">Tous les profils</option>` + state.profiles.map(p => `<option value="${esc(p.id)}" ${p.id === profileId ? 'selected' : ''}>${esc(p.label)}</option>`).join('');
+  const url = profileId ? `/api/references/${encodeURIComponent(profileId)}` : '/api/references';
+  const refs = await fetch(url).then(r => r.json());
+  $('#sanctuaryBody').innerHTML = refs.length
+    ? refs.map(r => `<article class="sanctuary-card"><header><strong>${esc(r.label)}</strong><span class="badge">${esc(r.side)} · ${r.confirmedCount}×</span></header><div class="hint">${esc((r.aliases || []).slice(0, 3).join(' · '))}</div></article>`).join('')
+    : '<div class="empty">Aucune référence confirmée dans le Sanctuaire.</div>';
+  if (!$('#sanctuaryModal').classList.contains('open')) openModal($('#sanctuaryModal'), sel);
+}
+
+async function openHealthModal() {
+  const rel = await fetch('/api/reliability').then(r => r.json());
+  $('#healthBody').innerHTML = `
+    <div class="detail-section">
+      <h4>Résumé de fiabilité</h4>
+      <div class="kv"><span>Statut global</span><b>${esc(rel.status)}</b></div>
+      <div class="kv"><span>Taux de succès / Scans</span><b>${rel.successRate}% (${rel.totalScans} scan(s))</b></div>
+      <div class="kv"><span>Incidents ouverts</span><b>${rel.openIncidents}</b></div>
+      ${(rel.incidents || []).map(i => `<div class="kv"><span class="err-text">${esc(i.code)} (${esc(i.side)})</span><b>${esc(i.message)}</b></div>`).join('')}
+    </div>
+    <div class="detail-section">
+      <h4>Santé par requête</h4>
+      ${(rel.queries || []).slice(0, 12).map(q => `<div class="kv"><span>${esc(q.side)} · ${esc(q.query)}</span><b>${q.successfulScans}/${q.totalScans} · ${q.avgDurationMs} ms</b></div>`).join('') || '<div class="hint">Aucun scan enregistré.</div>'}
+    </div>
+  `;
+  if (!$('#healthModal').classList.contains('open')) openModal($('#healthModal'));
+}
+
+$('#sanctuaryProfileFilter').addEventListener('change', e => openSanctuaryModal(e.target.value));
+
+document.addEventListener('submit', async e => {
+  if (!activeDetailKey) return;
+  const [side, id] = activeDetailKey;
+  const base = `/api/listings/${encodeURIComponent(side)}/${encodeURIComponent(id)}`;
+  try {
+    if (e.target.id === 'wfForm') {
+      e.preventDefault();
+      const d = await api(`${base}/workflow`, {
+        method: 'POST',
+        body: JSON.stringify({
+          status: $('#wfStatus').value,
+          purchasePrice: $('#wfPurchase').value ? Number($('#wfPurchase').value) : null,
+          salePrice: $('#wfSale').value ? Number($('#wfSale').value) : null,
+          notes: $('#wfNotes').value
+        })
+      });
+      renderDetailModal(d);
+      toast('Workflow mis à jour.');
+      await loadState();
+    } else if (e.target.id === 'refConfirmForm') {
+      e.preventDefault();
+      const res = await api(`${base}/confirm-reference`, {
+        method: 'POST',
+        body: JSON.stringify({ label: $('#refLabel').value, productCode: $('#refCode').value })
+      });
+      renderDetailModal(res.detail);
+      toast('Référence enregistrée dans le Sanctuaire.');
+      await loadState();
+    } else if (e.target.id === 'compForm') {
+      e.preventDefault();
+      const d = await api(`${base}/comparables`, {
+        method: 'POST',
+        body: JSON.stringify({ title: $('#compTitle').value, price: Number($('#compPrice').value) })
+      });
+      renderDetailModal(d);
+      toast('Comparable ajouté.');
+      await loadState();
+    } else if (e.target.id === 'finForm') {
+      e.preventDefault();
+      const d = await api(`${base}/financial`, {
+        method: 'POST',
+        body: JSON.stringify({ direction: $('#finDir').value, label: $('#finLabel').value, amount: Number($('#finAmount').value) })
+      });
+      renderDetailModal(d);
+      toast('Écriture financière ajoutée.');
+      await loadState();
+    }
+  } catch (err) {
+    toast(err.message);
+  }
+});

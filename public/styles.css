@@ -583,6 +583,58 @@ html[data-theme="high-contrast"] .topbar { background: #000000; }
   }
 }
 
+/* Modales Nightshade Vault élargies (Dossier, Sanctuaire, Santé) */
+.modal-wide { width: min(1040px, 100%); }
+.detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.detail-section {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--sp-3);
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+}
+.detail-section h4 {
+  margin: 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.detail-inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.detail-inline-form input, .detail-inline-form select, .detail-inline-form textarea {
+  flex: 1 1 110px;
+  min-width: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.sanctuary-list, .health-grid { display: grid; gap: var(--sp-2); max-height: 62vh; overflow: auto; }
+.sanctuary-card {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--sp-3);
+  display: grid;
+  gap: 4px;
+}
+.sanctuary-card header { display: flex; justify-content: space-between; gap: var(--sp-2); align-items: center; }
+.workflow-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border-accent);
+  color: var(--text);
+}
+.pos-val { color: var(--ok); }
+.neg-val { color: var(--bad); }
+
 /* Utilitaires CSP-safe (déclarés après .goth-btn pour priorité de cascade) */
 .sr-only {
   position: absolute;

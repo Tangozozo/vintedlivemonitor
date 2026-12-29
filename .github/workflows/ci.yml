@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        node: [20, 22]
+        node: [22]
 
     steps:
       - name: Checkout
@@ -29,6 +29,8 @@ jobs:
         run: |
           node --check src/utils.js
           node --check src/store.js
+          node --check src/database.js
+          node --check src/localVision.js
           node --check src/profiles.js
           node --check src/sources.js
           node --check src/classifier.js

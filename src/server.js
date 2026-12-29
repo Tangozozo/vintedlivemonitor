@@ -6,12 +6,15 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const { JsonStore } = require('./store');
+const { Repository } = require('./database');
+const { LocalVision } = require('./localVision');
 const { VintedCatalogSource, LocalFeedSource, SimulatorSource } = require('./sources');
 const { Notifier } = require('./notifier');
 const { MetricsCollector } = require('./metrics');
 const { MonitorManager } = require('./pipeline');
 const { exportProfiles, importProfiles } = require('./profiles');
 const { csvCell, redactSecrets, normalize, percentile } = require('./utils');
+const { rotateBackups } = require('../scripts/backup');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -90,8 +93,12 @@ function buildCsv(items) {
 async function createApp(options = {}) {
   const root = options.root || ROOT;
   const appConfig = { ...(await loadAppConfig(root)), ...options.config };
-  const store = options.store || new JsonStore(options.dataDir || path.join(root, 'data'));
+  const dataDir = options.dataDir || path.join(root, 'data');
+  const store = options.store || new JsonStore(dataDir);
   await store.init();
+
+  const repository = options.repository || new Repository(path.join(dataDir, 'nightshade.db'));
+  const recognizer = options.recognizer || new LocalVision(repository);
 
   const metrics = new MetricsCollector(store);
   await metrics.init();
@@ -121,7 +128,9 @@ async function createApp(options = {}) {
     notifier,
     metrics,
     comparables: appConfig.comparables || {},
-    sourceMode: initialSourceMode
+    sourceMode: initialSourceMode,
+    repository,
+    recognizer
   });
   await manager.init();
 
@@ -147,6 +156,9 @@ async function createApp(options = {}) {
       notifications: notifier.publicConfig(),
       metrics: metrics.snapshot(),
       lastAudit: metrics.auditHistory[metrics.auditHistory.length - 1] || null,
+      portfolioFinancial: repository.getGlobalPortfolioFinancial(),
+      referencesCount: repository.getAllReferences().length,
+      reliability: repository.getAllReliability(),
       ...manager.snapshot()
     };
   }
@@ -217,6 +229,21 @@ async function createApp(options = {}) {
         latest: metrics.auditHistory[metrics.auditHistory.length - 1] || null,
         history: metrics.auditHistory.slice(-20)
       });
+    }
+
+    if (req.method === 'GET' && parts[0] === 'api' && parts[1] === 'listings' && parts.length === 4) {
+      const detail = manager.getListingDetail(parts[2], parts[3]);
+      return detail ? sendJson(res, 200, detail) : sendJson(res, 404, { error: 'Annonce introuvable' });
+    }
+
+    if (req.method === 'GET' && parts[0] === 'api' && parts[1] === 'references') {
+      const profileId = parts[2] || null;
+      return sendJson(res, 200, repository.getAllReferences(profileId));
+    }
+
+    if (req.method === 'GET' && parts[0] === 'api' && parts[1] === 'reliability') {
+      const profileId = parts[2] || null;
+      return sendJson(res, 200, repository.getAllReliability(profileId));
     }
 
     if (req.method === 'GET' && url.pathname === '/api/profiles/export') {
@@ -461,6 +488,63 @@ async function createApp(options = {}) {
       }
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/backup') {
+      const backupsDir = path.join(dataDir, 'backups');
+      const destination = path.join(backupsDir, `nightshade-db-${Date.now()}.db`);
+      repository.backup(destination);
+      const rotation = await rotateBackups(backupsDir, 10);
+      manager.logActivity('backup', `Sauvegarde SQLite créée (${rotation.kept} conservée(s))`);
+      return sendJson(res, 200, { ok: true, file: path.basename(destination), ...rotation });
+    }
+
+    if (req.method === 'POST' && parts[0] === 'api' && parts[1] === 'listings' && parts.length >= 5) {
+      const side = parts[2];
+      const id = parts[3];
+      if (!manager.profiles.has(side)) return sendJson(res, 404, { error: 'Profil introuvable' });
+      const payload = await readBody(req);
+
+      if (parts[4] === 'workflow' && parts.length === 5) {
+        const updated = repository.updateWorkflow(side, id, payload);
+        manager.syncListingFromDb(side, updated);
+        await manager.persist();
+        broadcast('state', fullState());
+        return sendJson(res, 200, manager.getListingDetail(side, id));
+      }
+      if (parts[4] === 'comparables' && parts.length === 5) {
+        repository.addComparable(side, id, payload);
+        broadcast('state', fullState());
+        return sendJson(res, 200, manager.getListingDetail(side, id));
+      }
+      if (parts[4] === 'comparables' && parts[6] === 'delete') {
+        const deleted = repository.deleteComparable(side, id, parts[5]);
+        if (!deleted) return sendJson(res, 404, { error: 'Comparable introuvable' });
+        broadcast('state', fullState());
+        return sendJson(res, 200, manager.getListingDetail(side, id));
+      }
+      if (parts[4] === 'financial' && parts.length === 5) {
+        repository.addFinancialEntry(side, id, payload);
+        broadcast('state', fullState());
+        return sendJson(res, 200, manager.getListingDetail(side, id));
+      }
+      if (parts[4] === 'financial' && parts[6] === 'delete') {
+        const deleted = repository.deleteFinancialEntry(side, id, parts[5]);
+        if (!deleted) return sendJson(res, 404, { error: 'Écriture introuvable' });
+        broadcast('state', fullState());
+        return sendJson(res, 200, manager.getListingDetail(side, id));
+      }
+      if (parts[4] === 'confirm-reference' && parts.length === 5) {
+        const listing = repository.getListing(side, id);
+        if (!listing) return sendJson(res, 404, { error: 'Annonce introuvable' });
+        const reference = await recognizer.confirm(side, listing, payload);
+        const recognition = await recognizer.inspect(side, listing, { attributes: listing.attributes, tags: listing.tags });
+        const updated = repository.updateRecognition(side, id, recognition);
+        manager.syncListingFromDb(side, updated);
+        await manager.persist();
+        broadcast('state', fullState());
+        return sendJson(res, 200, { reference, detail: manager.getListingDetail(side, id) });
+      }
+    }
+
     return sendJson(res, 404, { error: 'Route introuvable' });
   }
 
@@ -478,10 +562,12 @@ async function createApp(options = {}) {
     }
     sseClients.clear();
     await manager.flushPersist();
+    await recognizer.close();
+    repository.close();
     await new Promise(resolve => server.close(resolve));
   }
 
-  return { server, manager, metrics, notifier, store, close, csrfToken };
+  return { server, manager, metrics, notifier, store, repository, recognizer, close, csrfToken };
 }
 
 if (require.main === module) {

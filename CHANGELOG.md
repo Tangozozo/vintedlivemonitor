@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [2.0.0 — Nightshade Ultimate Ascended] — 2026-12-29
+### Fusion Nightshade OS V6.1 + Nightshade Vault v1.3.3
+- **Socle SQLite WAL (`src/database.js`)** : stockage relationnel (`listings`, `price_history`, `comparables`, `financial_entries`, `reference_items`, `radar_scans`, `query_health`, `radar_incidents`) avec `saveListingsBatch()` en transaction unique et sauvegarde atomique `POST /api/backup`.
+- **Reconnaissance locale & Sanctuaire (`src/localVision.js`)** : similarité textuelle + empreinte visuelle optionnelle (sans dépendance npm imposée) et confirmation humaine des modèles de référence.
+- **Dossier d'annonce, Workflow & Registre financier (`src/valuation.js`, `src/server.js`)** : transitions `new → review → favorite → purchased → listed → sold`, dépenses/recettes réelles, ROI portefeuille et analyse robuste de comparables (`analyzeComparables` avec filtrage MAD).
+- **Centre de santé radar** : suivi de latence/succès par requête et détection automatique des incidents.
+- **Interface Nightshade Vault intacte** (`public/index.html`, `public/styles.css`, `public/app.js`) : 3 modales (`#detailModal`, `#sanctuaryModal`, `#healthModal`), zéro `style=` inline (CSP strict), 3 thèmes, focus trap WCAG 2.2 AA.
+
 ## [1.3.3 — Phase 27] — 2026-12-29
 ### Debounce de persistance sur `/api/ingest`
 - **Phase 27 (`33/33` phases validées)** :

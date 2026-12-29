@@ -2,7 +2,7 @@
 
 const EventEmitter = require('node:events');
 const { classifyItem, normalizeListing } = require('./classifier');
-const { estimateMargin } = require('./valuation');
+const { estimateMargin, analyzeComparables } = require('./valuation');
 const { createInitialProfiles, sanitizeProfile } = require('./profiles');
 const { randomTriangular, redactSecrets } = require('./utils');
 
@@ -15,7 +15,7 @@ function isNightHour(nightPause, date = new Date()) {
 }
 
 class MonitorManager extends EventEmitter {
-  constructor({ store, sources, notifier, metrics, comparables = {}, sourceMode = 'vinted' }) {
+  constructor({ store, sources, notifier, metrics, comparables = {}, sourceMode = 'vinted', repository = null, recognizer = null }) {
     super();
     this.store = store;
     this.sources = sources;
@@ -23,6 +23,8 @@ class MonitorManager extends EventEmitter {
     this.metrics = metrics;
     this.comparables = comparables;
     this.sourceMode = sourceMode;
+    this.repository = repository;
+    this.recognizer = recognizer;
 
     this.profiles = new Map();
     this.profileStates = new Map();
@@ -239,14 +241,19 @@ class MonitorManager extends EventEmitter {
 
     const controller = new AbortController();
     this.controllers.set(id, controller);
+    const startedAt = Date.now();
     st.cycle += 1;
     st.lastError = null;
     let received = 0;
+    let acceptedBefore = st.accepted;
+    let query = profile.label;
+    let scanError = null;
+    let aborted = false;
 
     try {
       const source = this.activeSource();
       const queries = profile.searches.length ? profile.searches : [profile.label];
-      const query = queries[(st.cycle - 1) % queries.length];
+      query = queries[(st.cycle - 1) % queries.length];
       const tRecv = performance.now();
       const rawItems = await source.fetchSearch(query, { signal: controller.signal });
       this.metrics?.recordReception(performance.now() - tRecv);
@@ -254,7 +261,10 @@ class MonitorManager extends EventEmitter {
       st.received = received;
       await this.enqueueBatch(rawItems, profile, source.id);
     } catch (error) {
-      if (error.name !== 'AbortError') {
+      if (error.name === 'AbortError') {
+        aborted = true;
+      } else {
+        scanError = error;
         st.lastError = redactSecrets(error.message);
         if (error.code === 'AUTH' || error.code === 'CAPTCHA_OR_ANTIBOT' || error.code === 'RATE_LIMIT' || error.code === 'SUSPENDED') {
           st.status = 'suspended';
@@ -267,6 +277,22 @@ class MonitorManager extends EventEmitter {
     } finally {
       this.controllers.delete(id);
       st.lastScanAt = Date.now();
+      if (this.repository && !aborted) {
+        try {
+          this.repository.recordRadarScan(id, {
+            query,
+            startedAt,
+            durationMs: Date.now() - startedAt,
+            success: !scanError,
+            received,
+            accepted: Math.max(0, st.accepted - acceptedBefore),
+            errorCode: scanError?.code || scanError?.name || null,
+            errorMessage: scanError?.message || null
+          });
+        } catch {
+          // Ne jamais bloquer le cycle sur une erreur de métrique SQLite
+        }
+      }
       await this.persist();
       this.emit('state');
     }
@@ -299,21 +325,29 @@ class MonitorManager extends EventEmitter {
   processQueue() {
     if (this.drainPromise) return this.drainPromise;
     this.drainPromise = (async () => {
+      const batchToSave = [];
       try {
         while (this.queue.length) {
           const job = this.queue.shift();
           const lagMs = Math.max(0, Date.now() - job.enqueuedAt);
           this.metrics?.recordQueueLag(lagMs);
-          await this.processSingleItem(job.raw, job.profile, job.sourceId);
+          await this.processSingleItem(job.raw, job.profile, job.sourceId, batchToSave);
         }
       } finally {
+        if (this.repository && batchToSave.length) {
+          try {
+            this.repository.saveListingsBatch(batchToSave);
+          } catch (err) {
+            this.logActivity('error', `SQLite batch: ${redactSecrets(err.message)}`);
+          }
+        }
         this.drainPromise = null;
       }
     })();
     return this.drainPromise;
   }
 
-  async processSingleItem(raw, profile, sourceId) {
+  async processSingleItem(raw, profile, sourceId, batchToSave = null) {
     // 1. Normalisation
     const normalized = normalizeListing(raw, sourceId);
     if (!normalized.id) return;
@@ -334,6 +368,9 @@ class MonitorManager extends EventEmitter {
           existing.updatedAt = Date.now();
           if (!Array.isArray(existing.priceHistory)) existing.priceHistory = [{ price: prevPrice, ts: existing.detectedAt || Date.now() }];
           existing.priceHistory.push({ price: normalized.price, ts: Date.now() });
+        }
+        if (this.repository && this.repository.getListing(profile.id, normalized.id)) {
+          this.repository.updatePrice(profile.id, normalized.id, normalized.price);
         }
         this.logActivity('price-drop', `Baisse de prix: ${normalized.title} (${prevPrice}€ → ${normalized.price}€)`, profile.id);
         if (this.notifier.config.notifyOnPriceDrop) {
@@ -388,6 +425,14 @@ class MonitorManager extends EventEmitter {
     }
 
     const nowTs = Date.now();
+    const comparableQuery = [
+      analysis.attributes?.grade,
+      analysis.attributes?.character,
+      analysis.attributes?.collection,
+      analysis.attributes?.generation,
+      profile.type
+    ].filter(Boolean).join(' ');
+
     const record = {
       id: normalized.id,
       profileId: profile.id,
@@ -411,6 +456,9 @@ class MonitorManager extends EventEmitter {
       score: analysis.score,
       confidence: analysis.confidence,
       status: analysis.status,
+      workflowStatus: 'new',
+      comparableQuery,
+      recognition: null,
       tags: analysis.tags,
       attributes: analysis.attributes,
       breakdown: analysis.breakdown,
@@ -418,6 +466,16 @@ class MonitorManager extends EventEmitter {
       valuation,
       feedback: null
     };
+
+    if (this.recognizer && this.repository) {
+      try {
+        record.recognition = await this.recognizer.inspect(profile.id, record, analysis);
+      } catch {
+        // Fallback silencieux sur règles locales
+      }
+    }
+    if (batchToSave) batchToSave.push(record);
+    else if (this.repository) this.repository.saveListingsBatch([record]);
 
     // 4. Stockage O(1) en mémoire + diffusion immédiate UI
     this.items.unshift(record);
@@ -589,6 +647,29 @@ class MonitorManager extends EventEmitter {
         rejectedReason: r.rejectedReason
       }))
     };
+  }
+
+  getListingDetail(profileId, itemId) {
+    if (!this.repository) return null;
+    const detail = this.repository.getDetail(profileId, itemId);
+    if (!detail) return null;
+    const profile = this.profiles.get(profileId);
+    const acquisitionPrice = detail.purchasePrice || detail.price;
+    detail.valuation = analyzeComparables(acquisitionPrice, detail.comparables, profile?.fees || {});
+    return detail;
+  }
+
+  syncListingFromDb(profileId, dbListing) {
+    if (!dbListing) return null;
+    const existing = this.itemsByKey.get(`${profileId}:${dbListing.id}`);
+    if (existing) {
+      existing.workflowStatus = dbListing.status;
+      existing.notes = dbListing.notes;
+      existing.purchasePrice = dbListing.purchasePrice;
+      existing.salePrice = dbListing.salePrice;
+      if (dbListing.recognition) existing.recognition = dbListing.recognition;
+    }
+    return existing;
   }
 
   snapshot() {
