@@ -150,6 +150,11 @@ async function createApp(options = {}) {
 
   function fullState() {
     metrics.updateDeliveryRate(notifier.deliveryRatePct());
+    const snap = manager.snapshot();
+    snap.profiles = snap.profiles.map(p => ({
+      ...p,
+      stats: repository.getStats(p.id)
+    }));
     return {
       csrfToken,
       theme: appConfig.theme || 'nightshade-y2k',
@@ -159,7 +164,7 @@ async function createApp(options = {}) {
       portfolioFinancial: repository.getGlobalPortfolioFinancial(),
       referencesCount: repository.getAllReferences().length,
       reliability: repository.getAllReliability(),
-      ...manager.snapshot()
+      ...snap
     };
   }
 
@@ -206,6 +211,16 @@ async function createApp(options = {}) {
       const js = await fsp.readFile(path.join(root, 'public', 'app.js'), 'utf8');
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
       return res.end(js);
+    }
+
+    if (req.method === 'GET' && url.pathname === '/assets/gothic-texture.png') {
+      const png = await fsp.readFile(path.join(root, 'public', 'assets', 'gothic-texture.png'));
+      res.writeHead(200, {
+        'Content-Type': 'image/png',
+        'Cache-Control': 'public, max-age=86400',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      return res.end(png);
     }
 
     if (req.method === 'GET' && url.pathname === '/health') {
@@ -450,6 +465,12 @@ async function createApp(options = {}) {
         const payload = await readBody(req);
         const preview = await manager.previewProfile(id, payload.items || null);
         return sendJson(res, 200, preview);
+      }
+      if (action === 'clear') {
+        manager.clearProfile(id);
+        await manager.persist();
+        broadcast('state', fullState());
+        return sendJson(res, 200, fullState());
       }
     }
 

@@ -848,6 +848,35 @@ class Repository {
     return destination;
   }
 
+  getStats(side) {
+    const workflow = Object.fromEntries(STATUSES.map(status => [status, 0]));
+    for (const row of this.db.prepare('SELECT status,COUNT(*) AS count FROM listings WHERE side=? GROUP BY status').all(side)) {
+      workflow[row.status] = row.count;
+    }
+    const totals = this.db.prepare(`
+      SELECT COUNT(*) AS total,COALESCE(AVG(score),0) AS avgScore,COALESCE(AVG(confidence),0) AS avgConfidence
+      FROM listings WHERE side=?
+    `).get(side);
+    return {
+      ...totals,
+      workflow,
+      references: this.db.prepare('SELECT COUNT(*) AS count FROM reference_items WHERE side=?').get(side).count,
+      financial: this.getPortfolioFinancial(side),
+      reliability: this.getReliability(side)
+    };
+  }
+
+  clearSide(side) {
+    this.transaction(() => {
+      this.db.prepare('DELETE FROM listings WHERE side=?').run(side);
+      this.db.prepare('DELETE FROM seen_items WHERE side=?').run(side);
+      this.db.prepare('DELETE FROM events WHERE side=?').run(side);
+      this.db.prepare('DELETE FROM radar_scans WHERE side=?').run(side);
+      this.db.prepare('DELETE FROM query_health WHERE side=?').run(side);
+      this.db.prepare('DELETE FROM radar_incidents WHERE side=?').run(side);
+    });
+  }
+
   close() {
     this.db.close();
   }

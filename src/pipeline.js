@@ -605,6 +605,30 @@ class MonitorManager extends EventEmitter {
     return true;
   }
 
+  clearProfile(id) {
+    if (!this.profiles.has(id)) return false;
+    const prefix = `${id}:`;
+    this.items = this.items.filter(it => it.profileId !== id);
+    this.rejectedItems = this.rejectedItems.filter(it => it.profileId !== id);
+    for (const key of [...this.itemsByKey.keys()]) {
+      if (key.startsWith(prefix)) this.itemsByKey.delete(key);
+    }
+    for (const key of [...this.seen]) {
+      if (key.startsWith(prefix)) this.seen.delete(key);
+    }
+    for (const key of Object.keys(this.prices)) {
+      if (key.startsWith(prefix)) delete this.prices[key];
+    }
+    const st = this.profileStates.get(id);
+    if (st) {
+      st.received = 0;
+      st.accepted = 0;
+    }
+    if (this.repository) this.repository.clearSide(id);
+    this.logActivity('clear', `Données purgées pour : ${this.profiles.get(id).label}`, id);
+    return true;
+  }
+
   toggleFavorite(profileId, itemId) {
     const key = `${profileId}:${itemId}`;
     if (this.favorites.has(key)) this.favorites.delete(key);
