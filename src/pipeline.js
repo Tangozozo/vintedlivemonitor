@@ -133,6 +133,7 @@ class MonitorManager extends EventEmitter {
   }
 
   schedulePersist(delayMs = 500) {
+    // shortcut: 500ms burst window can lose trailing /api/ingest items on SIGKILL, add append-only WAL if strict durability is needed
     this.persistDirty = true;
     if (this.persistTimer) return;
     const waitMs = Math.max(0, Number(delayMs) || 0);
