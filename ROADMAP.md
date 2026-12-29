@@ -19,7 +19,7 @@
 | **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **5 / 5 Validées** |
 | **Série VIII — Refonte Visuelle Haut de Gamme** | `v1.3.0` | Audit visuel anti-slop, Design System Nightshade Vault, SVG vectoriels, dashboard centré annonces, responsive 4 tailles & motion | Phases 28 à 32 | **5 / 5 Validées** |
 | **Série IX — Fusion Nightshade Ultimate Ascended** | `v2.0.0` | Socle SQLite WAL (`node:sqlite`), `LocalVision` Sanctuaire, workflow 7 statuts, registre financier réel, `analyzeComparables`, santé radar, session `vinted-v4` & UI Nightshade Vault unifiée | Phase 33 | **1 / 1 Validée** |
-| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **3 / 7 Validées** |
+| **Série X — Stabilisation CI, Perf SQLite, UX Modales & Vitrine GitHub** | `v2.1.0` | Correctif CI `node:sqlite`, correctifs visuels GitHub (`banner.svg`, `xychart-beta`), cache `LocalVision`, synchro SQLite au redémarrage, statuts HTTP `400`, responsive `#detailModal` & QA, migration V6 | Phases 34 à 40 | **4 / 7 Validées** |
 
 ---
 
@@ -470,7 +470,8 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
   3. Corriger tout débordement, troncature ou contraste insuffisant détecté.
 - **Critères de réussite :** `0` erreur console/CSP, `0` style inline, `scrolledHorizontally: false` sur les 3 modales et 3 viewports.
 - **Tests :** Inspection navigateur réelle + `node --test test/server.test.js`.
-- **Statut :** `à faire`
+- **Résultat observé :** `0` erreur console/CSP, `0` `[style]` inline, `scrolledHorizontally: false` sur `1440×900`, `820×1024`, `390×844` et les 3 thèmes (`nightshade-y2k`, `crypt-minimal`, `high-contrast`) ; 3 défauts détectés et corrigés (backfill `getListingDetail` + `rescueRejected`, `.modal-head` sur `390px`, placeholders concis).
+- **Statut :** `validé`
 
 ### Phase 38 — Enrichissement Dossier, Sanctuaire & UI Reload Cookies (`V2-08`, `V2-09`)
 - **Objectif :** Exposer les dernières fonctionnalités backend déjà prêtes dans l'interface Nightshade Vault.

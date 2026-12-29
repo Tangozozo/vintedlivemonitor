@@ -195,6 +195,20 @@ test('Phase 36 : statuts HTTP 400/404 métier et resynchronisation SQLite ↔ m�
     assert.equal(synced.workflowStatus, 'review');
     assert.equal(synced.notes, 'Note persistée SQLite');
     assert.equal(synced.recognition?.label, 'Bandai MG Zeta Gundam');
+
+    // Backfill à la volée si une annonce existe uniquement en mémoire (ex. repêchée ou pré-v2.0.0)
+    app2.manager.itemsByKey.set('gunpla:mem-only-1', {
+      id: 'mem-only-1',
+      profileId: 'gunpla',
+      title: 'Bandai RG Nu Gundam',
+      price: 42,
+      score: 75,
+      confidence: 80,
+      tags: ['RG'],
+      attributes: { grade: 'RG' }
+    });
+    const backfilled = app2.manager.getListingDetail('gunpla', 'mem-only-1');
+    assert.equal(backfilled.id, 'mem-only-1');
     await app2.close();
     app2 = null;
   } finally {

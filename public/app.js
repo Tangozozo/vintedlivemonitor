@@ -738,7 +738,7 @@ function renderDetailModal(d) {
         </select>
         <input id="wfPurchase" type="number" step="0.01" placeholder="Achat €" value="${d.purchasePrice ?? ''}">
         <input id="wfSale" type="number" step="0.01" placeholder="Vente €" value="${d.salePrice ?? ''}">
-        <input id="wfNotes" placeholder="Notes personnelles" value="${esc(d.notes || '')}">
+        <input id="wfNotes" placeholder="Notes" value="${esc(d.notes || '')}">
         <button type="submit" class="goth-btn primary">Enregistrer</button>
       </form>
       <div class="hint">Historique prix : ${(d.prices || []).map(p => money(p.price)).join(' → ') || money(d.price)}</div>
@@ -774,7 +774,7 @@ function renderDetailModal(d) {
       <div class="kv"><span>Net réel</span><b class="${f.net >= 0 ? 'pos-val' : 'neg-val'}">${money(f.net)} (ROI ${f.roi}%)</b></div>
       <form id="finForm" class="detail-inline-form">
         <select id="finDir"><option value="expense">Dépense</option><option value="income">Recette</option></select>
-        <input id="finLabel" placeholder="Libellé (port, frais, revente)" required>
+        <input id="finLabel" placeholder="Libellé (port, frais…)" required>
         <input id="finAmount" type="number" step="0.01" min="0.01" placeholder="Montant €" required>
         <button type="submit" class="goth-btn">Ajouter</button>
       </form>

@@ -612,6 +612,9 @@ class MonitorManager extends EventEmitter {
     };
     this.items.unshift(record);
     this.itemsByKey.set(`${profileId}:${record.id}`, record);
+    if (this.repository) {
+      try { this.repository.saveListingsBatch([record]); } catch {}
+    }
     if (this.items.length > 600) {
       const removed = this.items.pop();
       if (removed) this.itemsByKey.delete(`${removed.profileId}:${removed.id}`);
@@ -661,7 +664,14 @@ class MonitorManager extends EventEmitter {
 
   getListingDetail(profileId, itemId) {
     if (!this.repository) return null;
-    const detail = this.repository.getDetail(profileId, itemId);
+    let detail = this.repository.getDetail(profileId, itemId);
+    if (!detail) {
+      const memItem = this.itemsByKey.get(`${profileId}:${itemId}`);
+      if (memItem) {
+        this.repository.saveListingsBatch([memItem]);
+        detail = this.repository.getDetail(profileId, itemId);
+      }
+    }
     if (!detail) return null;
     const profile = this.profiles.get(profileId);
     const acquisitionPrice = detail.purchasePrice || detail.price;
