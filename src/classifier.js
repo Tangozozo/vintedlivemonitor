@@ -56,6 +56,10 @@ const LIMITED_KEYWORDS = [
   'limited', 'edition limitee', 'édition limitée', 'numerotee', 'numérotée', 'exclusive', 'collector'
 ];
 
+// Pré-normalisation statique et cache regex borné (O(1) à chaud)
+const REGEX_CACHE = new Map();
+const MAX_REGEX_CACHE = 512;
+
 function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -63,11 +67,20 @@ function escapeRegex(value) {
 function matchesTerm(text, term, { allowNegation = true } = {}) {
   const normTerm = normalize(term);
   if (!normTerm) return false;
-  const escaped = escapeRegex(normTerm);
-  const pattern = allowNegation
-    ? `(?<!\\b(?:non|jamais|pas|sans|ni|not|never)\\s+)\\b${escaped}\\b`
-    : `\\b${escaped}\\b`;
-  return new RegExp(pattern).test(text);
+  const cacheKey = `${allowNegation ? '1' : '0'}:${normTerm}`;
+  let re = REGEX_CACHE.get(cacheKey);
+  if (!re) {
+    const escaped = escapeRegex(normTerm);
+    const pattern = allowNegation
+      ? `(?<!\\b(?:non|jamais|pas|sans|ni|not|never)\\s+)\\b${escaped}\\b`
+      : `\\b${escaped}\\b`;
+    re = new RegExp(pattern);
+    if (REGEX_CACHE.size >= MAX_REGEX_CACHE) {
+      REGEX_CACHE.delete(REGEX_CACHE.keys().next().value);
+    }
+    REGEX_CACHE.set(cacheKey, re);
+  }
+  return re.test(text);
 }
 
 function normalizeListing(raw, sourceId = 'vinted') {

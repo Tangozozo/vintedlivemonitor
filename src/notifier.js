@@ -4,7 +4,7 @@ const EventEmitter = require('node:events');
 const { redactSecrets } = require('./utils');
 
 class Notifier extends EventEmitter {
-  constructor(config = {}, { fetchImpl = globalThis.fetch, timeoutMs = 15000 } = {}) {
+  constructor(config = {}, { fetchImpl = globalThis.fetch, timeoutMs = 15000, concurrency = 4, maxQueueSize = 500 } = {}) {
     super();
     this.config = {
       local: true,
@@ -19,9 +19,12 @@ class Notifier extends EventEmitter {
     };
     this.fetch = fetchImpl;
     this.timeoutMs = timeoutMs;
+    this.concurrency = Math.max(1, Number(concurrency) || 4);
+    this.maxQueueSize = Math.max(20, Number(maxQueueSize) || 500);
     this.queue = [];
     this.digestBuffer = [];
-    this.draining = false;
+    this.inFlight = 0;
+    this.idleResolvers = [];
     this.stats = {
       attempted: 0,
       delivered: 0,
@@ -29,6 +32,7 @@ class Notifier extends EventEmitter {
       sentDiscord: 0,
       sentTelegram: 0,
       failed: 0,
+      droppedQueueFull: 0,
       lastError: null
     };
   }
@@ -76,6 +80,10 @@ class Notifier extends EventEmitter {
       this.emit('digest-queued', { pending: this.digestBuffer.length });
       return Promise.resolve();
     }
+    if (this.queue.length >= this.maxQueueSize) {
+      this.queue.shift();
+      this.stats.droppedQueueFull += 1;
+    }
     this.queue.push(notification);
     return this.drain();
   }
@@ -102,17 +110,29 @@ class Notifier extends EventEmitter {
     return { flushed: batch.length };
   }
 
+  whenIdle() {
+    if (!this.queue.length && this.inFlight === 0) return Promise.resolve();
+    return new Promise(resolve => this.idleResolvers.push(resolve));
+  }
+
   async drain() {
-    if (this.draining) return;
-    this.draining = true;
-    try {
-      while (this.queue.length) {
-        const job = this.queue.shift();
-        await this.deliver(job);
-      }
-    } finally {
-      this.draining = false;
+    while (this.queue.length && this.inFlight < this.concurrency) {
+      const job = this.queue.shift();
+      this.inFlight += 1;
+      Promise.resolve()
+        .then(() => this.deliver(job))
+        .catch(() => {})
+        .finally(() => {
+          this.inFlight -= 1;
+          if (this.queue.length) {
+            this.drain();
+          } else if (this.inFlight === 0) {
+            const resolvers = this.idleResolvers.splice(0, this.idleResolvers.length);
+            for (const resolve of resolvers) resolve();
+          }
+        });
     }
+    return this.whenIdle();
   }
 
   async deliver(job) {

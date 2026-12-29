@@ -30,6 +30,7 @@ class MonitorManager extends EventEmitter {
     this.controllers = new Map();
 
     this.items = [];
+    this.itemsByKey = new Map();
     this.rejectedItems = [];
     this.seen = new Set();
     this.prices = {};
@@ -37,6 +38,12 @@ class MonitorManager extends EventEmitter {
     this.activity = [];
     this.queue = [];
     this.drainPromise = null;
+
+    if (this.notifier && this.metrics) {
+      this.notifier.on('delivered', ({ durationMs }) => {
+        this.metrics.recordNotification(durationMs);
+      });
+    }
   }
 
   async init() {
@@ -57,6 +64,10 @@ class MonitorManager extends EventEmitter {
     }
 
     this.items = Array.isArray(savedState.items) ? savedState.items.slice(0, 600) : [];
+    this.itemsByKey.clear();
+    for (const it of this.items) {
+      if (it?.profileId && it?.id) this.itemsByKey.set(`${it.profileId}:${it.id}`, it);
+    }
     this.rejectedItems = Array.isArray(savedState.rejectedItems) ? savedState.rejectedItems.slice(0, 100) : [];
     this.seen = new Set(Array.isArray(savedState.seen) ? savedState.seen : []);
     this.prices = savedState.prices && typeof savedState.prices === 'object' ? savedState.prices : {};
@@ -74,7 +85,7 @@ class MonitorManager extends EventEmitter {
   logActivity(type, message, profileId = null) {
     const entry = { ts: Date.now(), type, profileId, message: redactSecrets(message) };
     this.activity.unshift(entry);
-    this.activity = this.activity.slice(0, 100);
+    if (this.activity.length > 100) this.activity.pop();
     this.emit('activity', entry);
   }
 
@@ -90,13 +101,13 @@ class MonitorManager extends EventEmitter {
     await this.store.write('monitor-state', {
       profiles: [...this.profiles.values()],
       profileStates: Object.fromEntries(this.profileStates),
-      items: this.items.slice(0, 600),
-      rejectedItems: this.rejectedItems.slice(0, 100),
+      items: this.items,
+      rejectedItems: this.rejectedItems,
       seen: boundedSeen,
       prices: this.prices,
       favorites: [...this.favorites],
-      activity: this.activity.slice(0, 100)
-    });
+      activity: this.activity
+    }, { compact: true });
     if (this.metrics) {
       this.metrics.updateStorageBytes(await this.store.getStorageBytes());
     }
@@ -269,7 +280,7 @@ class MonitorManager extends EventEmitter {
       this.metrics?.recordDuplicate();
       if (Number.isFinite(normalized.price) && Number.isFinite(prevPrice) && normalized.price < prevPrice) {
         this.prices[dedupKey] = normalized.price;
-        const existing = this.items.find(it => it.profileId === profile.id && it.id === normalized.id);
+        const existing = this.itemsByKey.get(dedupKey);
         if (existing) {
           existing.oldPrice = prevPrice;
           existing.price = normalized.price;
@@ -280,8 +291,7 @@ class MonitorManager extends EventEmitter {
         }
         this.logActivity('price-drop', `Baisse de prix: ${normalized.title} (${prevPrice}€ → ${normalized.price}€)`, profile.id);
         if (this.notifier.config.notifyOnPriceDrop) {
-          const tNotif = performance.now();
-          await this.notifier.enqueue({
+          void this.notifier.enqueue({
             kind: 'price-drop',
             id: normalized.id,
             profileId: profile.id,
@@ -295,7 +305,6 @@ class MonitorManager extends EventEmitter {
             url: normalized.url,
             tags: existing?.tags || []
           });
-          this.metrics?.recordNotification(performance.now() - tNotif);
         }
       }
       return;
@@ -327,7 +336,7 @@ class MonitorManager extends EventEmitter {
         raw,
         rejectedAt: Date.now()
       });
-      this.rejectedItems = this.rejectedItems.slice(0, 100);
+      if (this.rejectedItems.length > 100) this.rejectedItems.pop();
       this.metrics?.recordProcessed(Date.now() - normalized.receivedAt, false);
       return;
     }
@@ -364,17 +373,25 @@ class MonitorManager extends EventEmitter {
       feedback: null
     };
 
-    // 4. Stockage
+    // 4. Stockage O(1) en mémoire + diffusion immédiate UI
     this.items.unshift(record);
-    this.items = this.items.slice(0, 600);
+    this.itemsByKey.set(dedupKey, record);
+    if (this.items.length > 600) {
+      const removed = this.items.pop();
+      if (removed) this.itemsByKey.delete(`${removed.profileId}:${removed.id}`);
+    }
     const st = this.profileStates.get(profile.id);
     if (st) st.accepted += 1;
     this.logActivity('match', `${profile.label}: ${record.title} (${record.price}€, score ${record.score})`, profile.id);
 
-    // 5. Notification
+    const e2eMs = Math.max(0, Date.now() - normalized.receivedAt);
+    this.metrics?.recordDisplay(e2eMs);
+    this.metrics?.recordProcessed(e2eMs, true);
+    this.emit('item', record);
+
+    // 5. Notification asynchrone non bloquante
     if (record.score >= Number(this.notifier.config.minScoreToNotify || 0)) {
-      const tNotif = performance.now();
-      await this.notifier.enqueue({
+      void this.notifier.enqueue({
         kind: 'new-item',
         id: record.id,
         profileId: profile.id,
@@ -387,14 +404,9 @@ class MonitorManager extends EventEmitter {
         url: record.url,
         tags: record.tags
       });
-      this.metrics?.recordNotification(performance.now() - tNotif);
     } else {
       this.metrics?.recordMissedNotification();
     }
-
-    const e2eMs = Math.max(0, Date.now() - normalized.receivedAt);
-    this.metrics?.recordProcessed(e2eMs, true);
-    this.emit('item', record);
   }
 
   createCustomProfile(input) {
@@ -437,7 +449,7 @@ class MonitorManager extends EventEmitter {
   }
 
   reportFeedback(profileId, itemId, verdict, note = '') {
-    const item = this.items.find(it => it.profileId === profileId && it.id === itemId);
+    const item = this.itemsByKey.get(`${profileId}:${itemId}`);
     if (!item) return null;
     item.feedback = { verdict, note: String(note).slice(0, 200), ts: Date.now() };
     if (verdict === 'relevant') this.metrics?.recordRelevant();
@@ -485,7 +497,11 @@ class MonitorManager extends EventEmitter {
       feedback: null
     };
     this.items.unshift(record);
-    this.items = this.items.slice(0, 600);
+    this.itemsByKey.set(`${profileId}:${record.id}`, record);
+    if (this.items.length > 600) {
+      const removed = this.items.pop();
+      if (removed) this.itemsByKey.delete(`${removed.profileId}:${removed.id}`);
+    }
     this.logActivity('rescue', `Annonce repêchée : ${record.title}`, profileId);
     return record;
   }

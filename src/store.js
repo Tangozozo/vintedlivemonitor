@@ -38,13 +38,14 @@ class JsonStore {
     }
   }
 
-  write(name, value) {
+  write(name, value, { compact = false } = {}) {
     const previous = this.queues.get(name) || Promise.resolve();
     const task = previous.catch(() => {}).then(async () => {
       await fsp.mkdir(this.root, { recursive: true });
       const target = this.file(name);
       const temp = `${target}.${process.pid}.${Date.now()}.tmp`;
-      await fsp.writeFile(temp, JSON.stringify(value, null, 2), { mode: 0o600 });
+      const payload = compact ? JSON.stringify(value) : JSON.stringify(value, null, 2);
+      await fsp.writeFile(temp, payload, { mode: 0o600 });
       await fsp.rename(temp, target);
     });
     this.queues.set(name, task);

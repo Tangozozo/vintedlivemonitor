@@ -15,6 +15,7 @@ class MetricsCollector {
     this.latenciesMs = [];
     this.receptionTimesMs = [];
     this.classificationTimesMs = [];
+    this.displayTimesMs = [];
     this.queueLagsMs = [];
     this.notificationTimesMs = [];
     this.uiResponseTimesMs = [];
@@ -43,6 +44,7 @@ class MetricsCollector {
 
   recordReception(ms) { pushBounded(this.receptionTimesMs, ms); }
   recordClassification(ms) { pushBounded(this.classificationTimesMs, ms); }
+  recordDisplay(ms) { pushBounded(this.displayTimesMs, ms); }
   recordQueueLag(ms) { pushBounded(this.queueLagsMs, ms); }
   recordNotification(ms) { pushBounded(this.notificationTimesMs, ms); }
   recordUiResponse(ms) { pushBounded(this.uiResponseTimesMs, ms, 500); }
@@ -91,14 +93,21 @@ class MetricsCollector {
       deliveryRatePct: this.deliveryRatePct,
       latencyMedianMs: percentile(this.latenciesMs, 50),
       latencyP95Ms: percentile(this.latenciesMs, 95),
+      latencyP99Ms: percentile(this.latenciesMs, 99),
       receptionMedianMs: percentile(this.receptionTimesMs, 50),
       receptionP95Ms: percentile(this.receptionTimesMs, 95),
       classificationMedianMs: percentile(this.classificationTimesMs, 50),
       classificationP95Ms: percentile(this.classificationTimesMs, 95),
+      classificationP99Ms: percentile(this.classificationTimesMs, 99),
+      displayMedianMs: percentile(this.displayTimesMs, 50),
+      displayP95Ms: percentile(this.displayTimesMs, 95),
       queueLagMedianMs: percentile(this.queueLagsMs, 50),
       queueLagP95Ms: percentile(this.queueLagsMs, 95),
+      queueLagP99Ms: percentile(this.queueLagsMs, 99),
       notificationMedianMs: percentile(this.notificationTimesMs, 50),
       notificationP95Ms: percentile(this.notificationTimesMs, 95),
+      notificationP99Ms: percentile(this.notificationTimesMs, 99),
+      throughputPerSec: this.uptimeSecVal ? Math.round(this.counters.processed / this.uptimeSecVal) : this.counters.processed,
       uiResponseMedianMs: percentile(this.uiResponseTimesMs, 50),
       memoryRssMb: +(mem.rss / (1024 * 1024)).toFixed(2),
       memoryHeapMb: +(mem.heapUsed / (1024 * 1024)).toFixed(2),
@@ -115,6 +124,9 @@ class MetricsCollector {
     if (previous) {
       if (current.latencyP95Ms > previous.latencyP95Ms * 1.25 + 15) {
         regressions.push(`Latence p95 en hausse (${previous.latencyP95Ms} ms → ${current.latencyP95Ms} ms)`);
+      }
+      if (previous.latencyP99Ms && current.latencyP99Ms > previous.latencyP99Ms * 1.3 + 20) {
+        regressions.push(`Latence p99 en hausse (${previous.latencyP99Ms} ms → ${current.latencyP99Ms} ms)`);
       }
       if (current.errorRatePct > previous.errorRatePct + 2) {
         regressions.push(`Taux d'erreur en hausse (${previous.errorRatePct}% → ${current.errorRatePct}%)`);

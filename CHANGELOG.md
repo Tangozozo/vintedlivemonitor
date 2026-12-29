@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [1.2.0] — 2026-12-29
+### Optimisations de performance (Série VII — Phases 23 à 26)
+- **Pipeline non bloquant & Notifieur concurrent** (`src/pipeline.js`, `src/notifier.js`) : découplage affichage/notification (778× plus rapide sur webhook lent `40 ms`), concurrence bornée `concurrency = 4`, file bornée `maxQueueSize = 500`, `whenIdle()`.
+- **Cache regex borné & Index `O(1)`** (`src/classifier.js`, `src/pipeline.js`) : `REGEX_CACHE` (max 512) et `itemsByKey` (`Map`), troncature en place `pop()` (`10 000` annonces en `377,04 ms`, `-39,3 %` ; `1 000` doublons `50 %` à `55 525/s`).
+- **Stockage compact & UI SSE incrémentale** (`src/store.js`, `public/app.js`) : `monitor-state.json` compact (démarrage `20k seen` en `12,89 ms`), consommation directe SSE sans double `fetch`, `loading="lazy" decoding="async"`.
+- **Métriques `p99` & Charge** (`src/metrics.js`, `scripts/benchmark.js`, `test/load.test.js`) : percentiles `p99`, délai `display`, débit, 4 tests de charge (`25/25` tests verts), `PERFORMANCE_AUDIT.md` et `BENCHMARKS.md`.
+
 ## [1.1.2] — 2026-12-29
 ### Sécurité, Fiabilité & Windows
 - **Phase 19 (`AUD-11`, `AUD-12`, `AUD-13`)** :

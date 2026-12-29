@@ -145,7 +145,7 @@ function renderCardHtml(item, compact = false) {
     : '';
 
   return `<article class="${compact ? 'hunt-card' : 'result-card'}">
-    ${item.photo ? `<img src="${esc(item.photo)}" alt="${esc(item.title)}">` : '<div class="img-placeholder">Sans photo</div>'}
+    ${item.photo ? `<img src="${esc(item.photo)}" alt="${esc(item.title)}" loading="lazy" decoding="async">` : '<div class="img-placeholder">Sans photo</div>'}
     <div class="result-body">
       <div class="card-head">
         <span class="tag">${esc(item.profileLabel)}</span>
@@ -528,8 +528,26 @@ document.addEventListener('keydown', e => {
 loadState();
 
 const events = new EventSource('/api/stream');
-events.addEventListener('state', () => loadState());
-events.addEventListener('item', () => loadState());
+events.addEventListener('state', e => {
+  try {
+    state = JSON.parse(e.data);
+    render();
+  } catch {
+    loadState();
+  }
+});
+events.addEventListener('item', e => {
+  try {
+    const item = JSON.parse(e.data);
+    if (!state.items.some(it => it.profileId === item.profileId && it.id === item.id)) {
+      state.items.unshift(item);
+      if (state.items.length > 600) state.items.pop();
+      render();
+    }
+  } catch {
+    loadState();
+  }
+});
 events.addEventListener('notification', e => {
   try {
     const n = JSON.parse(e.data);

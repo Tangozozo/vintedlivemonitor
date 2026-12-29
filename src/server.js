@@ -427,6 +427,7 @@ async function createApp(options = {}) {
 
   async function close() {
     manager.stopAll();
+    await notifier.whenIdle();
     for (const client of sseClients) {
       try { client.end(); } catch {}
     }

@@ -2,13 +2,14 @@
 
 <img src="docs/assets/banner.svg" alt="Vinted Monitor — Nightshade Edition" width="100%" />
 
-# Vinted Monitor — Nightshade Edition (`v1.1.2`)
+# Vinted Monitor — Nightshade Edition (`v1.2.0`)
 
 **Moniteur local d’annonces Vinted, rapide, fiable et autonome en suivi de qualité — Node.js `>= 20` pur, zéro dépendance npm externe.**
 
 [![CI](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml)
 ![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D%2020%20(zero--dep)-339933)
-![Tests 21/21](https://img.shields.io/badge/Tests-21%2F21%20passing-brightgreen)
+![Tests 25/25](https://img.shields.io/badge/Tests-25%2F25%20passing-brightgreen)
+![Throughput](https://img.shields.io/badge/Throughput-26%2C5k%2Fs%20(10k%20sim)-ff2d99)
 ![Latency p95](https://img.shields.io/badge/Latency%20p95-26%20ms%20(500%20sim)-ff2d99)
 ![Read-Only](https://img.shields.io/badge/Vinted-Read--Only%20%7C%20No%20Bypass-ff2d99)
 ![License MIT](https://img.shields.io/badge/License-MIT-blue)
@@ -112,7 +113,7 @@ const { createApp } = require('./src/server');
 | **[Référence API](docs/API_REFERENCE.md)** | Les 22 routes HTTP & SSE, en-têtes CSRF/CSP, exemples JSON (`/api/ingest`, `preview`) |
 | **[Scoring & Données](docs/SCORING_AND_DATA_MODEL.md)** | Diagramme `erDiagram`, barèmes Gunpla/MH/Lots/Limités/Custom, formules `estimateMargin` |
 | **[Sécurité & CGU](docs/SECURITY_AND_COMPLIANCE.md)** | Modèle de menace local, regex `redactSecrets`, `AntiBlockGuard`, respect CGU |
-| **[Benchmarks & Qualité](docs/BENCHMARKS_AND_QUALITY.md)** | Graphiques `xychart-beta` avant/après, détail des 16 tests, reproductibilité |
+| **[Benchmarks & Audit Perf](PERFORMANCE_AUDIT.md)** | Audit complet d'optimisation (`v1.2.0`), gains chiffrés & [BENCHMARKS.md](BENCHMARKS.md) |
 | **[Opérations Windows](docs/OPERATIONS_WINDOWS.md)** | Lancement Windows, contournement `npm.ps1`, sauvegarde/restauration, dépannage |
 | **[Roadmap](ROADMAP.md)** | Tableau de bord exécutif, Phases 0–14 terminées, Phase 15 (`v1.2.0`) planifiée |
 | **[Veille concurrentielle](COMPETITOR_ANALYSIS.md)** | 8 références publiques datées (`2026-12-29`) & matrice comparative 13 critères |

@@ -1,7 +1,7 @@
 # ROADMAP — Vinted Monitor (Nightshade Edition)
 
 **Dossier projet :** `c:\Users\lovej\Documents\Moniteur vinted`  
-**Version actuelle :** `v1.1.2` · **Runtime :** Node.js >= 20 pur (zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
+**Version actuelle :** `v1.2.0` · **Runtime :** Node.js >= 20 pur (zéro dépendance npm externe) · **Dernière mise à jour :** `2026-12-29`  
 **Périmètre strict :** Lecture seule vis-à-vis de Vinted, aucun contournement anti-bot/CAPTCHA, aucun achat/message/offre automatique.
 
 ---
@@ -14,8 +14,9 @@
 | **Série II — Veille & Innovation** | `v1.1.0` | Veille concurrentielle, backlog Gunpla/MH, aperçu, rejets repêchables, multi-baisses, digest, latences par étape | Phases 11 à 14 | **4 / 4 Terminées** |
 | **Série III — Correctifs Critiques P0** | `v1.1.1` | Conformité CSP `style-src 'self'` (zéro `style=` inline) + regex Gunpla/MH avec négations françaises | Phases 15 à 16 | **2 / 2 Terminées** |
 | **Série IV — Fiabilité, Réseau & Windows** | `v1.1.2` | Timeouts `fetch`, Telegram 1024 car., validation `photo`, `req.destroy()`, concurrence `processQueue`, purge `prices`, `.tmp`, `START-WINDOWS.bat`, rotation backups | Phases 17 à 19 | **3 / 3 Terminées** |
-| **Série V — Accessibilité WCAG 2.2 & UX** | `v1.2.0` | Import clavier, focus trap modales, SSE sans double fetch, persistance `theme`/`sourceMode`, `previewProfile` enrichi | Phases 20 à 21 | **0 / 2 À faire** |
+| **Série V — Accessibilité WCAG 2.2 & UX** | `v1.2.x` | Import clavier, focus trap modales, persistance `theme`/`sourceMode`, `previewProfile` enrichi | Phases 20 à 21 | **0 / 2 À faire** |
 | **Série VI — Intelligence Métier** | `v1.3.0` | Dictionnaire synonymes par profil, export comparables depuis favoris, connecteur exemple `/api/ingest` | Phase 22 | **0 / 1 Planifiée** |
+| **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99` & tests de charge | Phases 23 à 26 | **4 / 4 Terminées** |
 
 ---
 
@@ -189,6 +190,50 @@ Chaque critique identifiée lors de l'auto-audit multi-personas est rattachée �
 - **Dépendances** : Série V.
 - **Critères de réussite** : Réduction mesurée des statuts `uncertain` sur un jeu d'abréviations vendeurs.
 - **Statut** : `Planifiée`
+
+---
+
+## Série VII — Optimisation Profonde (`v1.2.0`)
+
+### Phase 23 — Cache regex borné & pré-calculs classifieur
+- **Priorité :** Haute
+- **Fichiers concernés :** `src/classifier.js`
+- **Mesure initiale :** `10 000` annonces en `621,64 ms` (`749 ms` CPU).
+- **Objectif :** Supprimer la recompilation `new RegExp()` à chaque annonce.
+- **Modification réalisée :** Cache `REGEX_CACHE` (`Map`, max `512` entrées) dans `matchesTerm()`.
+- **Tests :** `node --test` (`25/25`) + `node scripts/benchmark.js`.
+- **Mesure finale :** `10 000` annonces en `377,04 ms` (`499 ms` CPU, **-39,3 %**).
+- **Statut :** `Terminée`
+
+### Phase 24 — Découplage affichage/notification & concurrence bornée
+- **Priorité :** Critique
+- **Fichiers concernés :** `src/pipeline.js`, `src/notifier.js`, `src/server.js`
+- **Mesure initiale :** `20` annonces + webhook `40 ms` en `941,42 ms` (`21/s`, p95 `895 ms`).
+- **Objectif :** Empêcher qu'une notification lente bloque la réception et l'affichage.
+- **Modification réalisée :** Émission `item` immédiate avant `notifier.enqueue()` non bloquant, `concurrency = 4`, `maxQueueSize = 500`, `whenIdle()`.
+- **Tests :** `test/load.test.js` (`notifications lentes` + `rafale en échec`).
+- **Mesure finale :** Affichage en `1,21 ms` (**778×**), livraison totale en `250,09 ms` (**3,76×**).
+- **Statut :** `Terminée`
+
+### Phase 25 — Indexation `O(1)`, allocations réduites & stockage compact
+- **Priorité :** Haute
+- **Fichiers concernés :** `src/pipeline.js`, `src/store.js`, `src/metrics.js`, `public/app.js`
+- **Mesure initiale :** `1 000` annonces en `72,20 ms` ; double fetch sur SSE `state`.
+- **Objectif :** Index `itemsByKey` `O(1)`, `pop()` en place, JSON compact pour `monitor-state`, SSE incrémentale et métriques `p99`.
+- **Modification réalisée :** `Map` `itemsByKey`, `{ compact: true }`, consommation directe SSE `state`/`item`, `loading="lazy"`, `p99` dans `MetricsCollector`.
+- **Tests :** `test/load.test.js` (`1000`, `simultanées`, `20k seen`) + `scripts/benchmark.js`.
+- **Mesure finale :** `1 000` annonces en `46,35 ms` (`21 575/s`), redémarrage `20k seen` en `12,89 ms`.
+- **Statut :** `Terminée`
+
+### Phase 26 — Suite de charge reproductible & documentation audit
+- **Priorité :** Haute
+- **Fichiers concernés :** `scripts/benchmark.js`, `test/load.test.js`, `PERFORMANCE_AUDIT.md`, `BENCHMARKS.md`, `ROADMAP.md`, `CHANGELOG.md`
+- **Mesure initiale :** Aucun test de charge `1 000` / `10 000` / `20k seen`.
+- **Objectif :** Garantir la reproductibilité des benchmarks et la non-régression sous charge.
+- **Modification réalisée :** Création de `scripts/benchmark.js`, `test/load.test.js` (4 tests de charge), `PERFORMANCE_AUDIT.md` et `BENCHMARKS.md`.
+- **Tests :** `node --test` (`25/25` verts en `694,58 ms`).
+- **Mesure finale :** Tous les seuils de charge validés sans perte silencieuse.
+- **Statut :** `Terminée`
 
 ---
 
