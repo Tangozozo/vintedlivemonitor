@@ -16,7 +16,7 @@
 | **Série IV — Fiabilité, Réseau & Windows** | `v1.1.2` | Timeouts `fetch`, Telegram 1024 car., validation `photo`, `req.destroy()`, concurrence `processQueue`, purge `prices`, `.tmp`, `START-WINDOWS.bat`, rotation backups | Phases 17 à 19 | **3 / 3 Terminées** |
 | **Série V — Accessibilité WCAG 2.2 & UX** | `v1.2.x` | Import clavier, focus trap modales, persistance `theme`/`sourceMode`, `previewProfile` enrichi | Phases 20 à 21 | **0 / 2 À faire** |
 | **Série VI — Intelligence Métier** | `v1.3.0` | Dictionnaire synonymes par profil, export comparables depuis favoris, connecteur exemple `/api/ingest` | Phase 22 | **0 / 1 Planifiée** |
-| **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99` & tests de charge | Phases 23 à 26 | **4 / 4 Terminées** |
+| **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **4 / 5 Validées** |
 
 ---
 
@@ -193,47 +193,88 @@ Chaque critique identifiée lors de l'auto-audit multi-personas est rattachée �
 
 ---
 
-## Série VII — Optimisation Profonde (`v1.2.0`)
+## Série VII — Optimisation Profonde (`v1.2.0` & suite)
 
-### Phase 23 — Cache regex borné & pré-calculs classifieur
-- **Priorité :** Haute
-- **Fichiers concernés :** `src/classifier.js`
-- **Mesure initiale :** `10 000` annonces en `621,64 ms` (`749 ms` CPU).
-- **Objectif :** Supprimer la recompilation `new RegExp()` à chaque annonce.
-- **Modification réalisée :** Cache `REGEX_CACHE` (`Map`, max `512` entrées) dans `matchesTerm()`.
-- **Tests :** `node --test` (`25/25`) + `node scripts/benchmark.js`.
-- **Mesure finale :** `10 000` annonces en `377,04 ms` (`499 ms` CPU, **-39,3 %**).
-- **Statut :** `Terminée`
+### Tableau récapitulatif des résultats Avant (`v1.1.2`) / Après (`v1.2.0`)
 
-### Phase 24 — Découplage affichage/notification & concurrence bornée
-- **Priorité :** Critique
-- **Fichiers concernés :** `src/pipeline.js`, `src/notifier.js`, `src/server.js`
-- **Mesure initiale :** `20` annonces + webhook `40 ms` en `941,42 ms` (`21/s`, p95 `895 ms`).
-- **Objectif :** Empêcher qu'une notification lente bloque la réception et l'affichage.
-- **Modification réalisée :** Émission `item` immédiate avant `notifier.enqueue()` non bloquant, `concurrency = 4`, `maxQueueSize = 500`, `whenIdle()`.
-- **Tests :** `test/load.test.js` (`notifications lentes` + `rafale en échec`).
-- **Mesure finale :** Affichage en `1,21 ms` (**778×**), livraison totale en `250,09 ms` (**3,76×**).
-- **Statut :** `Terminée`
+Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v24.22.0`, `node --test` **25/25 verts** en `690,74 ms`) :
 
-### Phase 25 — Indexation `O(1)`, allocations réduites & stockage compact
-- **Priorité :** Haute
-- **Fichiers concernés :** `src/pipeline.js`, `src/store.js`, `src/metrics.js`, `public/app.js`
-- **Mesure initiale :** `1 000` annonces en `72,20 ms` ; double fetch sur SSE `state`.
-- **Objectif :** Index `itemsByKey` `O(1)`, `pop()` en place, JSON compact pour `monitor-state`, SSE incrémentale et métriques `p99`.
-- **Modification réalisée :** `Map` `itemsByKey`, `{ compact: true }`, consommation directe SSE `state`/`item`, `loading="lazy"`, `p99` dans `MetricsCollector`.
-- **Tests :** `test/load.test.js` (`1000`, `simultanées`, `20k seen`) + `scripts/benchmark.js`.
-- **Mesure finale :** `1 000` annonces en `46,35 ms` (`21 575/s`), redémarrage `20k seen` en `12,89 ms`.
-- **Statut :** `Terminée`
+| Scénario simulé | Avant (`v1.1.2`) | Après (`v1.2.0`) | Gain (ms / %) | Latence p95 | Débit |
+|---|---|---|---|---|---|
+| **100 annonces** | `12,92 ms` | **`9,94 ms`** | `-2,98 ms` (**-23,1 %**) | `12 → 10 ms` | `7 740 → 10 060/s` |
+| **1 000 annonces** | `72,20 ms` | **`46,35 ms`** | `-25,85 ms` (**-35,8 %**) | `69 → 44 ms` | `13 850 → 21 575/s` |
+| **10 000 annonces** | `621,64 ms` | **`377,04 ms`** | `-244,60 ms` (**-39,3 %**) | `619 → 375 ms` | `16 086 → 26 522/s` |
+| **1 000 (50 % doublons)** | `28,12 ms` | **`18,01 ms`** | `-10,11 ms` (**-36,0 %**) | `26 → 16 ms` | `35 562 → 55 525/s` |
+| **20 + notif lente (`40 ms`)** | `941,42 ms` | **`1,21 ms`** (affichage) / **`250,09 ms`** (livraison) | `-940,21 ms` (**-99,9 %** affichage) / `-691,33 ms` (**-73,4 %** livraison) | `895 → 1 ms` (affichage) | `21 → 16 529/s` (affichage) |
+| **1 000 arrivées simultanées** | Non mesuré | **`33,31 ms`** | — | `31 ms` | `30 021/s` |
+| **Redémarrage (`20k seen`)** | Non mesuré | **`12,89 ms`** démarrage + **`3,26 ms`** (100 items) | — | `3 ms` | `30 675/s` |
+
+---
+
+### Phase 23 — Cache regex borné du classifieur
+- **Fichier et fonction concernés :** `src/classifier.js` → `matchesTerm()`
+- **Description du problème :** Recompilation d'une nouvelle instance `RegExp` à chaque mot exclu ou défaut sur chaque annonce entrante.
+- **Impact :** Surcoût CPU linéaire sur les gros lots (`10 000` annonces).
+- **Mesure initiale :** `10 000` annonces en `621,64 ms` (`749 ms` CPU, p95 `619 ms`).
+- **Solution proposée :** Cache `REGEX_CACHE` (`Map` bornée à `512` entrées) indexé par `allowNegation:normTerm`.
+- **Priorité :** `haute`
+- **Tâches nécessaires :** Implémenter `REGEX_CACHE` avec éviction FIFO, vérifier la non-régression sur les négations françaises.
+- **Critères de validation :** `node --test` (`25/25`) vert + baisse mesurable du CPU et de la durée sur `10 000` annonces.
+- **Résultat après optimisation :** `10 000` annonces en `377,04 ms` (`499 ms` CPU, p95 `375 ms`), `25/25` tests verts.
+- **Gain mesuré :** `-244,60 ms` (**-39,3 %** durée globale, `-250 ms` / **-33,4 %** CPU).
+- **Statut :** `validé`
+
+### Phase 24 — Découplage affichage / notification & concurrence bornée
+- **Fichier et fonction concernés :** `src/pipeline.js` → `processSingleItem()`, `src/notifier.js` → `drain()`, `enqueue()`, `whenIdle()`, `src/server.js` → `close()`
+- **Description du problème :** `await this.notifier.enqueue(...)` bloquait `processQueue()`, faisant chuter tout le pipeline à la vitesse du webhook Discord/Telegram le plus lent.
+- **Impact :** Chute critique du débit (`21/s`) et retard d'affichage `p95` (`895 ms`) dès qu'une notification externe ralentit.
+- **Mesure initiale :** `20` annonces avec webhook `40 ms` : `941,42 ms` (`21/s`, p95 `895 ms`, `queueLag` p95 `849 ms`).
+- **Solution proposée :** Émettre `item` immédiatement avant `notifier.enqueue()` non bloquant, paralléliser `drain()` (`concurrency = 4`), borner la file (`maxQueueSize = 500`), attendre `whenIdle()` à la fermeture.
+- **Priorité :** `critique`
+- **Tâches nécessaires :** Découpler l'envoi, implémenter `inFlight` + `whenIdle()`, ajouter les tests de charge sur notifications lentes et en échec.
+- **Critères de validation :** Affichage < `100 ms` et livraison totale < `450 ms` sur `20` annonces avec webhook `40 ms` (`test/load.test.js`).
+- **Résultat après optimisation :** Pipeline affichage en `1,21 ms` (p95 `1 ms`), livraison parallèle en `250,09 ms` ; tests `test/load.test.js` verts.
+- **Gain mesuré :** `-940,21 ms` (**-99,9 %** sur affichage, **778×** plus rapide) et `-691,33 ms` (**-73,4 %** sur livraison totale).
+- **Statut :** `validé`
+
+### Phase 25 — Indexation `O(1)`, allocations réduites, stockage compact & SSE incrémentale
+- **Fichier et fonction concernés :** `src/pipeline.js` → `itemsByKey`, `persist()`, `logActivity()` ; `src/store.js` → `write()` ; `src/metrics.js` → `snapshot()`, `runAudit()` ; `public/app.js` → `EventSource` & `renderCardHtml()`
+- **Description du problème :** Recherche linéaire `items.find()`, recopies répétées `slice(0, 600)`, sérialisation JSON indentée sur `20k` entrées et double `fetch('/api/state')` à chaque événement SSE.
+- **Impact :** Allocations mémoire inutiles, écritures disque plus lourdes, latence UI et absence de visibilité `p99`.
+- **Mesure initiale :** `1 000` annonces en `72,20 ms` (p95 `69 ms`, CPU `79 ms`) ; `1 000` (50 % doublons) en `28,12 ms`.
+- **Solution proposée :** Index `Map` `itemsByKey` (`O(1)`), troncature `pop()`, JSON compact sur `monitor-state`, consommation directe de `e.data` sur SSE, `loading="lazy" decoding="async"`, ajout `p99` et `display`.
+- **Priorité :** `haute`
+- **Tâches nécessaires :** Maintenir `itemsByKey` dans `init`/`processSingleItem`/`rescueRejected`, ajouter `{ compact: true }` dans `JsonStore`, mettre à jour `app.js` et `metrics.js`.
+- **Critères de validation :** `test/load.test.js` (`1000`, `simultanées`, `20k seen`) vert + baisse mesurée sur `1 000` annonces.
+- **Résultat après optimisation :** `1 000` annonces en `46,35 ms` (p95 `44 ms`), `1 000` (50 % doublons) en `18,01 ms`, redémarrage `20k seen` en `12,89 ms`.
+- **Gain mesuré :** `-25,85 ms` (**-35,8 %**) sur `1 000` annonces et `-10,11 ms` (**-36,0 %**) sur `50 %` doublons.
+- **Statut :** `validé`
 
 ### Phase 26 — Suite de charge reproductible & documentation audit
-- **Priorité :** Haute
-- **Fichiers concernés :** `scripts/benchmark.js`, `test/load.test.js`, `PERFORMANCE_AUDIT.md`, `BENCHMARKS.md`, `ROADMAP.md`, `CHANGELOG.md`
-- **Mesure initiale :** Aucun test de charge `1 000` / `10 000` / `20k seen`.
-- **Objectif :** Garantir la reproductibilité des benchmarks et la non-régression sous charge.
-- **Modification réalisée :** Création de `scripts/benchmark.js`, `test/load.test.js` (4 tests de charge), `PERFORMANCE_AUDIT.md` et `BENCHMARKS.md`.
-- **Tests :** `node --test` (`25/25` verts en `694,58 ms`).
-- **Mesure finale :** Tous les seuils de charge validés sans perte silencieuse.
-- **Statut :** `Terminée`
+- **Fichier et fonction concernés :** `scripts/benchmark.js`, `test/load.test.js`, `PERFORMANCE_AUDIT.md`, `BENCHMARKS.md`
+- **Description du problème :** Absence de suite automatisée de tests de charge (`1 000`, `10 000`, rafales, gros historique) et de script de benchmark standardisé.
+- **Impact :** Risque de réintroduire une régression de latence ou un blocage silencieux lors des futures évolutions.
+- **Mesure initiale :** `0` test de charge dédié ; `21` tests unitaires/serveur uniquement.
+- **Solution proposée :** Créer `scripts/benchmark.js` (7 scénarios) et `test/load.test.js` (4 tests de charge) + documenter l'audit.
+- **Priorité :** `haute`
+- **Tâches nécessaires :** Écrire `benchmark.js`, `load.test.js`, `PERFORMANCE_AUDIT.md`, `BENCHMARKS.md`.
+- **Critères de validation :** `node --test` (`25/25` verts) et `node scripts/benchmark.js` exécutable sans erreur.
+- **Résultat après optimisation :** `25/25` tests verts en `690,74 ms` ; 7 scénarios benchmark mesurés et reproductibles.
+- **Gain mesuré :** `+4` tests de charge critiques, reproductibilité `100 %`.
+- **Statut :** `validé`
+
+### Phase 27 — Debounce de persistance sur `/api/ingest` sous rafale
+- **Fichier et fonction concernés :** `src/pipeline.js` → `MonitorManager.ingestLocal()`, `src/server.js` → `close()`
+- **Description du problème :** `ingestLocal()` appelle `await this.persist()` de façon systématique à chaque requête HTTP `POST /api/ingest`, ce qui multiplie les réécritures complètes de `monitor-state.json` sous rafale (`> 50` req/s).
+- **Impact :** Pression I/O disque et hausse de latence sur `/api/ingest` lors d'ingestions unitaires rapides.
+- **Mesure initiale :** `1` écriture complète `monitor-state.json` par appel `/api/ingest` (problème identifié pendant l'audit).
+- **Solution proposée :** Ajouter `schedulePersist(delayMs = 500)` avec timer borné et flush immédiat dans `close()`.
+- **Priorité :** `moyenne`
+- **Tâches nécessaires :** Implémenter `schedulePersist()` dans `MonitorManager`, l'appeler dans `ingestLocal()`, flusher dans `close()`, ajouter un test de rafale `/api/ingest` dans `test/load.test.js`.
+- **Critères de validation :** `100` appels `/api/ingest` consécutifs déclenchent `<= 3` écritures disque sans aucune perte de données après `close()`.
+- **Résultat après optimisation :** À mesurer après implémentation.
+- **Gain mesuré :** À mesurer.
+- **Statut :** `à faire`
 
 ---
 
