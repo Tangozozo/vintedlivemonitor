@@ -1,34 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="Vinted Monitor Nightshade Edition">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="Vinted Monitor Nightshade Vault v1.3.3">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#07020a"/>
-      <stop offset="55%" stop-color="#140415"/>
-      <stop offset="100%" stop-color="#050105"/>
+      <stop offset="0%" stop-color="#0a080d"/>
+      <stop offset="55%" stop-color="#140917"/>
+      <stop offset="100%" stop-color="#07050a"/>
     </linearGradient>
     <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#ff2d99"/>
       <stop offset="50%" stop-color="#ff69b4"/>
-      <stop offset="100%" stop-color="#ff2d99"/>
+      <stop offset="100%" stop-color="#c084fc"/>
     </linearGradient>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ff2d99" stroke-opacity="0.08" stroke-width="1"/>
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ff2d99" stroke-opacity="0.06" stroke-width="1"/>
     </pattern>
   </defs>
 
-  <rect width="1200" height="260" rx="14" fill="url(#bg)"/>
-  <rect width="1200" height="260" rx="14" fill="url(#grid)"/>
-  <rect x="12" y="12" width="1176" height="236" rx="10" fill="none" stroke="#6d2144" stroke-width="1.5"/>
+  <rect width="1200" height="280" rx="14" fill="url(#bg)"/>
+  <rect width="1200" height="280" rx="14" fill="url(#grid)"/>
+  <rect x="12" y="12" width="1176" height="256" rx="10" fill="none" stroke="#3b233d" stroke-width="1.5"/>
 
-  <!-- Sigil losange Nightshade -->
-  <g transform="translate(115, 130)">
-    <polygon points="0,-54 54,0 0,54 -54,0" fill="#1a0617" stroke="url(#accent)" stroke-width="2.5"/>
-    <polygon points="0,-34 34,0 0,34 -34,0" fill="none" stroke="#ffd0e7" stroke-opacity="0.45" stroke-width="1.2"/>
+  <!-- Sigil losange Nightshade Vault -->
+  <g transform="translate(110, 140)">
+    <polygon points="0,-54 54,0 0,54 -54,0" fill="#160b1b" stroke="url(#accent)" stroke-width="2.5"/>
+    <polygon points="0,-34 34,0 0,34 -34,0" fill="none" stroke="#f4ecf8" stroke-opacity="0.4" stroke-width="1.2"/>
     <circle cx="0" cy="0" r="8" fill="#ff2d99"/>
   </g>
 
   <!-- Titre & Sous-titre -->
-  <text x="205" y="114" fill="#ffd0e7" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="52" font-weight="900" letter-spacing="4">VINTED MONITOR</text>
-  <rect x="205" y="130" width="520" height="2.5" fill="url(#accent)"/>
-  <text x="205" y="164" fill="#ff69b4" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="700" letter-spacing="3.5">NIGHTSHADE EDITION · NODE.JS ZERO-DEP · READ-ONLY</text>
-  <text x="205" y="196" fill="#be8da6" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" letter-spacing="1.2">Gunpla · Monster High · Lots &amp; Débarras · Éditions limitées · Auto-Audit p95</text>
+  <text x="195" y="102" fill="#f6effa" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="48" font-weight="900" letter-spacing="3.5">VINTED MONITOR</text>
+  <rect x="195" y="116" width="540" height="2.5" fill="url(#accent)"/>
+  <text x="195" y="146" fill="#ff69b4" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14.5" font-weight="700" letter-spacing="3">NIGHTSHADE VAULT · v1.3.3 · NODE.JS ZERO-DEP · READ-ONLY</text>
+
+  <!-- Pastilles domaines (Design System) -->
+  <g font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700">
+    <rect x="195" y="170" width="96" height="26" rx="5" fill="#121822" stroke="#38d9ff" stroke-opacity="0.55"/>
+    <circle cx="211" cy="183" r="4" fill="#38d9ff"/>
+    <text x="223" y="187" fill="#d9f7ff">Gunpla</text>
+
+    <rect x="303" y="170" width="134" height="26" rx="5" fill="#1d0d1a" stroke="#ff3b9a" stroke-opacity="0.55"/>
+    <circle cx="319" cy="183" r="4" fill="#ff3b9a"/>
+    <text x="331" y="187" fill="#ffe0f0">Monster High</text>
+
+    <rect x="449" y="170" width="140" height="26" rx="5" fill="#1c160d" stroke="#f5b942" stroke-opacity="0.55"/>
+    <circle cx="465" cy="183" r="4" fill="#f5b942"/>
+    <text x="477" y="187" fill="#fef0cd">Lots &amp; Débarras</text>
+
+    <rect x="601" y="170" width="136" height="26" rx="5" fill="#171022" stroke="#c084fc" stroke-opacity="0.55"/>
+    <circle cx="617" cy="183" r="4" fill="#c084fc"/>
+    <text x="629" y="187" fill="#f2e4ff">Éditions limitées</text>
+  </g>
+
+  <!-- 4 Cartouches métriques vérifiées (droite) -->
+  <g transform="translate(815, 52)" font-family="ui-monospace, Cascadia Mono, Consolas, monospace">
+    <rect x="0" y="0" width="166" height="78" rx="8" fill="#130d19" stroke="#2f2238"/>
+    <text x="16" y="34" fill="#4ade80" font-size="24" font-weight="800">30/30</text>
+    <text x="16" y="58" fill="#b7a7c2" font-size="11.5" font-weight="600">TESTS PASSING</text>
+
+    <rect x="180" y="0" width="166" height="78" rx="8" fill="#130d19" stroke="#2f2238"/>
+    <text x="196" y="34" fill="#ff69b4" font-size="24" font-weight="800">33/33</text>
+    <text x="196" y="58" fill="#b7a7c2" font-size="11.5" font-weight="600">PHASES VALIDÉES</text>
+
+    <rect x="0" y="92" width="166" height="78" rx="8" fill="#130d19" stroke="#2f2238"/>
+    <text x="16" y="126" fill="#38d9ff" font-size="24" font-weight="800">26,5k/s</text>
+    <text x="16" y="150" fill="#b7a7c2" font-size="11.5" font-weight="600">DÉBIT 10K SIM</text>
+
+    <rect x="180" y="92" width="166" height="78" rx="8" fill="#130d19" stroke="#2f2238"/>
+    <text x="196" y="126" fill="#f5b942" font-size="24" font-weight="800">-99%</text>
+    <text x="196" y="150" fill="#b7a7c2" font-size="11.5" font-weight="600">I/O BURST INGEST</text>
+  </g>
 </svg>

@@ -37,6 +37,11 @@ jobs:
           node --check src/metrics.js
           node --check src/pipeline.js
           node --check src/server.js
+          node --check public/app.js
+          node --check scripts/diagnostic.js
+          node --check scripts/backup.js
+          node --check scripts/benchmark.js
+          node --check scripts/ingest-example.js
 
       - name: Run automated tests
         run: node --test
