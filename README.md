@@ -9,13 +9,9 @@
 [![CI](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/Tangozozo/vintedlivemonitor/actions/workflows/ci.yml)
 ![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D%2020%20(zero--dep)-339933)
 ![Tests 30/30](https://img.shields.io/badge/Tests-30%2F30%20passing-brightgreen)
-![Roadmap 33/33](https://img.shields.io/badge/Roadmap-33%2F33%20valid%C3%A9es-ff2d99)
-![Throughput](https://img.shields.io/badge/Throughput-26%2C5k%2Fs%20(10k%20sim)-38d9ff)
-![Burst I/O](https://img.shields.io/badge/Burst%20I%2FO--99%25%20(debounce)-f5b942)
-![Read-Only](https://img.shields.io/badge/Vinted-Read--Only%20%7C%20No%20Bypass-ff2d99)
 ![License MIT](https://img.shields.io/badge/License-MIT-blue)
 
-[Architecture](#-architecture--pipeline) · [Performances](#-performances-mesurées) · [Documentation](#-documentation-complète) · [Démarrage Windows](#-démarrage-rapide-windows) · [Limites Vinted](#-limites-réelles-des-sources-vinted)
+[Architecture](#architecture--pipeline) · [Performances](#performances-mesurées) · [Documentation](#documentation-complète) · [Démarrage Windows](#démarrage-rapide-windows) · [Limites Vinted](#limites-réelles-des-sources-vinted)
 
 </div>
 
@@ -29,7 +25,7 @@
 
 ---
 
-## ✨ Fonctionnalités clés (`v1.3.3`)
+## Fonctionnalités clés (`v1.3.3`)
 
 | Domaine | Capacités implémentées & vérifiées |
 |---|---|
@@ -42,7 +38,7 @@
 
 ---
 
-## 🧭 Architecture & Pipeline
+## Architecture & Pipeline
 
 ```mermaid
 flowchart LR
@@ -60,7 +56,7 @@ flowchart LR
 
 ---
 
-## ⚡ Performances mesurées
+## Performances mesurées
 
 Mesures réelles reproductibles sur Windows (`win32`, Node.js `v24.22.0`) via [scripts/benchmark.js](scripts/benchmark.js) et [test/load.test.js](test/load.test.js) :
 
@@ -95,7 +91,7 @@ node scripts\benchmark.js
 
 ---
 
-## 📚 Documentation complète
+## Documentation complète
 
 | Guide | Contenu détaillé |
 |---|---|
@@ -112,7 +108,7 @@ node scripts\benchmark.js
 
 ---
 
-## 🚀 Démarrage rapide (Windows)
+## Démarrage rapide (Windows)
 
 1. Prérequis : **Node.js `>= 20`** (`node --version`).
 2. Optionnel : copier `config.example.json` vers `config.json` (exclu de Git via `.gitignore`).
@@ -134,7 +130,7 @@ node scripts\ingest-example.js :: Exemple d'ingestion locale autorisée vers POS
 
 ---
 
-## ⚠️ Limites réelles des sources Vinted
+## Limites réelles des sources Vinted
 
 1. **Absence d’API publique officielle Vinted** : `VintedCatalogSource` interroge le catalogue web en lecture seule.
 2. **Restrictions et anti-bot** : sur HTTP `401`, `403`, `429` ou page anti-bot (`Cloudflare`, `DataDome`, `CAPTCHA`), **`AntiBlockGuard` suspend immédiatement la source** sans aucun contournement.

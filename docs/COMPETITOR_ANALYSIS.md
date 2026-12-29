@@ -1,5 +1,7 @@
 # COMPETITOR_ANALYSIS — Veille Concurrentielle Vinted Monitor
 
+> [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
+
 **Date de consultation des sources publiques :** `2026-12-29`  
 **Règle méthodologique :** Les faits vérifiés dans la documentation publique ou le code source sont distingués des affirmations commerciales marketing. Toute donnée manquante ou non vérifiable indépendamment est marquée `inconnu`.
 

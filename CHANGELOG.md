@@ -25,7 +25,7 @@
 
 ## [1.3.0] — 2026-12-29
 ### Refonte Visuelle Haut de Gamme « Nightshade Vault » (Série VIII — Phases 28 à 32)
-- **Design System & Audit** ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [DESIGN_AUDIT.md](DESIGN_AUDIT.md)) : couches tonales 60/30/10, typographie sans-serif + `tabular-nums`, signatures chromatiques par domaine (Gunpla `#38d9ff`, Monster High `#ff3b9a`, Lots `#f5b942`, Limités `#c084fc`), 3 thèmes cohérents.
+- **Design System & Audit** ([docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), audit visuel `DESIGN_AUDIT.md` archivé) : couches tonales 60/30/10, typographie sans-serif + `tabular-nums`, signatures chromatiques par domaine (Gunpla `#38d9ff`, Monster High `#ff3b9a`, Lots `#f5b942`, Limités `#c084fc`), 3 thèmes cohérents.
 - **Dashboard centré annonces** ([public/index.html](public/index.html), [public/styles.css](public/styles.css), [public/app.js](public/app.js)) : topbar monoligne, icônes SVG vectorielles dans le rail, placeholders typographiés CSP-safe sur erreur `<img>`, `<details>` repliable pour le détail du score, bandeau profils compact.
 - **Motion & Responsive vérifiés** : `:active { transform: scale(0.97) }`, `cardEnter` composite-only, `@media (prefers-reduced-motion: reduce)`, zéro débordement horizontal vérifié en navigateur sur `1440×900`, `1280×800`, `820×1024` et `390×844`.
 
@@ -72,7 +72,7 @@
 ## [1.1.0] — 2026-12-29
 ### Ajouté
 - Documentation technique complète dans `docs/` (`ARCHITECTURE.md`, `API_REFERENCE.md`, `SCORING_AND_DATA_MODEL.md`, `SECURITY_AND_COMPLIANCE.md`, `BENCHMARKS_AND_QUALITY.md`, `OPERATIONS_WINDOWS.md`) avec diagrammes Mermaid (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `erDiagram`, `xychart-beta`).
-- Étude concurrentielle ([COMPETITOR_ANALYSIS.md](COMPETITOR_ANALYSIS.md)) et backlog priorisé ([FEATURE_BACKLOG.md](FEATURE_BACKLOG.md)).
+- Étude concurrentielle ([docs/COMPETITOR_ANALYSIS.md](docs/COMPETITOR_ANALYSIS.md)) et backlog priorisé (`FEATURE_BACKLOG.md` archivé).
 - Aperçu des résultats d'un profil avant activation (`POST /api/profiles/:id/preview`).
 - Quarantaine des 100 derniers rejets avec motif explicite et repêchage en 1 clic (`POST /api/rejected/:id/rescue`).
 - Historique complet des changements de prix (`priceHistory[]`) affiché sur chaque carte.

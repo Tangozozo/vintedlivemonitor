@@ -77,7 +77,6 @@ test('Phase 27 : 100 appels /api/ingest consécutifs déclenchent <= 3 écriture
     const state = await fetch(`${baseUrl}/api/state`).then(r => r.json());
     const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': state.csrfToken };
 
-    const t0 = performance.now();
     for (let i = 0; i < 100; i++) {
       const res = await fetch(`${baseUrl}/api/ingest`, {
         method: 'POST',
@@ -93,7 +92,6 @@ test('Phase 27 : 100 appels /api/ingest consécutifs déclenchent <= 3 écriture
       });
       assert.equal(res.status, 200);
     }
-    const burstMs = Number((performance.now() - t0).toFixed(2));
 
     await app1.close();
     app1 = null;
@@ -104,8 +102,6 @@ test('Phase 27 : 100 appels /api/ingest consécutifs déclenchent <= 3 écriture
     assert.equal(app2.manager.items.length, 100);
     await app2.close();
     app2 = null;
-
-    console.log(`[Phase 27] 100 /api/ingest consécutifs : ${monitorStateWrites} écriture(s) disque en ${burstMs} ms`);
   } finally {
     if (app1) await app1.close();
     if (app2) await app2.close();

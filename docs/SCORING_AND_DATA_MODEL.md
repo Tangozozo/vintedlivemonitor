@@ -1,4 +1,4 @@
-# Modèle de Données, Scoring & Valorisation — Vinted Monitor (`v1.1.0`)
+# Modèle de Données, Scoring & Valorisation — Vinted Monitor (`v1.3.3`)
 
 > [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
 

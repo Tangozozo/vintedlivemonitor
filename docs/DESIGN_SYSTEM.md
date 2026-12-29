@@ -1,4 +1,6 @@
-# DESIGN_SYSTEM — Nightshade Vault (`v1.3.0`)
+# DESIGN_SYSTEM — Nightshade Vault (`v1.3.3`)
+
+> [← Retour au README](../README.md) · [Architecture](ARCHITECTURE.md) · [API](API_REFERENCE.md) · [Scoring & Données](SCORING_AND_DATA_MODEL.md) · [Sécurité & CGU](SECURITY_AND_COMPLIANCE.md) · [Benchmarks](BENCHMARKS_AND_QUALITY.md) · [Windows](OPERATIONS_WINDOWS.md)
 
 Direction artistique : **Gothique contemporain × Terminal industriel de collection** — sobre, précis, tactile, pensé pour un usage quotidien intensif sans fatigue visuelle.
 
