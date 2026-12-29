@@ -328,12 +328,84 @@ Mesures reproductibles (`node scripts/benchmark.js`, Windows `win32`, Node.js `v
 - **Résultat observé :** `0` erreur console, `0` échec réseau, `scrolledHorizontally: false` sur `1440px`, `1280px`, `820px`, `390px`, `26/26` tests verts.
 - **Statut :** `validé`
 
+### Tableau récapitulatif des résultats de l'audit visuel (`v1.3.0`)
+
+| Élément | Défaut | Priorité | Correction | Résultat | Statut |
+|---|---|---|---|---|---|
+| **Hiérarchie Dashboard** | 4 cartes profils écrasaient les annonces en haut d'écran | `critique` | `#featured` et `#findings` placés en tête, profils compacts | Annonces visibles dès l'ouverture (`step_7.png`) | `validé` |
+| **Palette 60/30/10** | 5 boutons rose néon simultanés (`#ff2d99`) | `haute` | 1 accent fort (`+ Nouveau profil`), boutons cartes sobres | Hiérarchie visuelle nette sur les 3 thèmes | `validé` |
+| **Typographie** | `Impact` + `Georgia`, chiffres non alignés | `haute` | Sans-serif moderne + monospace `tabular-nums` | Prix/scores/temps alignés au pixel | `validé` |
+| **Topbar** | Sur 2–3 lignes, perte de hauteur utile | `haute` | Topbar monoligne (`58 px`) avec tag `READ-ONLY` | Gain vertical immédiat sur `1280×800` | `validé` |
+| **Images cassées** | Icône d'image cassée sur URLs `images.example.local` | `critique` | Listener `error` capture phase CSP-safe → `.img-placeholder` | `6` placeholders propres, `0` image cassée | `validé` |
+| **Iconographie Rail** | Mélange d'emojis système et glyphes Unicode | `moyenne` | Icônes SVG vectorielles uniformes (`stroke="currentColor"`) | Rendu identique sur tout OS | `validé` |
+| **Identité Gunpla / MH** | Cartes indiscernables visuellement | `haute` | Liseré gauche `3px` + badge domaine (`#38d9ff` / `#ff3b9a`) | Distinction immédiate cyan vs magenta | `validé` |
+| **Cartes (`breakdown`)** | Texte brut permanent surchargeant chaque carte | `moyenne` | `<details class="breakdown-details">` replié par défaut | Cartes scannables en 1 coup d'œil | `validé` |
+| **Motion & A11y** | Zéro `:active`, zéro entrée carte, pas de `reduced-motion` | `moyenne` | `:active scale(0.97)`, `cardEnter` 180 ms, `prefers-reduced-motion` | Feedback tactile fluide, `0` erreur CSP | `validé` |
+| **Bouton `#pfDeleteBtn`** | Visible sur profil intégré (`.goth-btn` écrasait `.is-hidden`) | `critique` | `.is-hidden, [hidden]` déplacé après `.goth-btn` + test CSS | `isVisible: false` confirmé (`step_36`) | `validé` |
+| **Responsive `820` & `390px`** | Débordement horizontal (`+30px` tablette, `+396px` mobile) | `critique` | `grid-template-columns: minmax(0, 1fr)`, `min-width: 0`, `.toolbar` flex | `scrolledHorizontally: false` sur `820` & `390px` | `validé` |
+| **Fond modale** | Fond trop translucide laissant lire le texte dessous | `haute` | `.modal` `rgba(3,2,6,0.92)` + `.modal-card` opaque + ombre | Formulaire parfaitement lisible (`step_33`) | `validé` |
+
+---
+
+### Détail complet des défauts identifiés et corrigés (Audit Visuel)
+
+1. **Hiérarchie du Dashboard (`public/index.html` `#main-content`)**
+   - **Défaut :** La grille des 4 profils occupait le haut de la page avant les annonces.
+   - **Impact DA & UX :** L'utilisateur devait scroller pour voir les nouvelles opportunités.
+   - **Priorité :** `critique` · **Solution :** Placer `#featured` et `#findings` avant `#profiles-bar`.
+   - **Tâches :** Réordonner les `<section>` dans `public/index.html` et mettre à jour le rail.
+   - **Critères de validation :** Annonces visibles sans scroll en `1440×900` et `1280×800`.
+   - **Résultat avant/après :** Avant : profils en haut (`final_step_36.png`) → Après : opportunités et flux en tête (`step_7.png`).
+   - **Statut actuel :** `validé`
+
+2. **Saturation néon & Typographie (`public/styles.css` `:root`, `.goth-btn`)**
+   - **Défaut :** 5 boutons `#ff2d99` simultanés + `Impact`/`Georgia` sans `tabular-nums`.
+   - **Impact DA & UX :** Effet « AI slop » criard et lecture instable des prix/scores.
+   - **Priorité :** `haute` · **Solution :** Règle 60/30/10, 1 seul bouton `.primary`, `Segoe UI Variable` + `Cascadia Mono` `tabular-nums`.
+   - **Tâches :** Centraliser les tokens dans `public/styles.css` et `DESIGN_SYSTEM.md`.
+   - **Critères de validation :** `0` `style=` inline, lisibilité validée sur les 3 thèmes.
+   - **Résultat avant/après :** Avant : 5 blocs néon → Après : structure sombre contrastée, 1 point focal.
+   - **Statut actuel :** `validé`
+
+3. **Images cassées & Détail du score (`public/app.js` `renderCardHtml`, listener `error`)**
+   - **Défaut :** URLs simulées inaccessibles affichant l'icône cassée + bloc texte `breakdown` permanent.
+   - **Impact DA & UX :** Aspect non fini et surcharge des cartes.
+   - **Priorité :** `critique` · **Solution :** Listener `error` en phase capture (CSP-safe) remplaçant `<img>` par `.img-placeholder` + `<details class="breakdown-details">`.
+   - **Tâches :** Ajouter `.media-wrap` / `.img-placeholder` et le listener global dans `public/app.js`.
+   - **Critères de validation :** `0` icône cassée visible, `<details>` replié par défaut.
+   - **Résultat avant/après :** Avant : 2 images cassées + texte brut → Après : `6` `.img-placeholder` propres, `3` `<details>` repliés.
+   - **Statut actuel :** `validé`
+
+4. **Défauts découverts en vérification navigateur (`public/styles.css` `.page`, `.toolbar`, `.modal`, `.is-hidden`)**
+   - **Défaut :** (a) `.goth-btn` écrasait `.is-hidden` ; (b) `.section-block` sans `min-width: 0` provoquait `overflowCount: 12` (`820px`) et `36` (`390px`) ; (c) fond `.modal` trop translucide (`step_9.png`).
+   - **Impact DA & UX :** Bouton Supprimer visible à tort, barre de scroll horizontale tablette/mobile, formulaire peu lisible.
+   - **Priorité :** `critique` · **Solution :** Déplacer `.is-hidden` après `.goth-btn`, ajouter `grid-template-columns: minmax(0, 1fr)` + `min-width: 0` + `.toolbar` flex, opacifier `.modal` (`0.92`).
+   - **Tâches :** Modifier `public/styles.css`, ajouter test cascade dans `test/server.test.js`, re-vérifier en navigateur.
+   - **Critères de validation :** `isVisible: false` sur `#pfDeleteBtn`, `scrolledHorizontally: false` sur `820px` et `390px`.
+   - **Résultat avant/après :** Avant : `overflowCount` 12/36 → Après : `0` débordement (`bodyWidth: 805` en `820px`, `bodyWidth: 375` en `390px`), modale nette (`step_33.png`).
+   - **Statut actuel :** `validé`
+
+---
+
+### Bilan complet de fin de refonte (`v1.3.0` / `v1.3.1`)
+
+- **Bilan complet de l'audit :** Transformation complète d'une interface générée générique en un cockpit « Nightshade Vault » lisible, hiérarchisé et cohérent sur 3 thèmes (`nightshade-y2k`, `crypt-minimal`, `high-contrast`), sans aucune régression fonctionnelle ni violation CSP.
+- **Problèmes résolus :** **12 / 12** défauts visuels (9 initiaux + 3 découverts en test navigateur réel) corrigés et re-vérifiés.
+- **Problèmes restants :** Le rendu avec de vraies photos Vinted (`images.vinted.net`) n'a pas été testé en direct (les annonces simulées utilisent `images.example.local`, ce qui a validé le fallback `.img-placeholder`).
+- **Améliorations visuelles réalisées :** Topbar monoligne, icônes SVG vectorielles, signatures chromatiques Gunpla/MH/Lots/Limités, typographie `tabular-nums`, `<details>` repliables, animations composite-only (`cardEnter`, `:active`), support `prefers-reduced-motion`.
+- **Vérifications effectuées par taille d'écran (`http://127.0.0.1:3002/`) :**
+  - **Grand écran (`1440×900`) :** `overflowCount: 0`, `scrolledHorizontally: false`, `bodyWidth: 1263`, `mainWidth: 1207`.
+  - **Ordinateur portable (`1280×800`) :** `overflowCount: 0`, `scrolledHorizontally: false`, `bodyWidth: 1265`, `mainWidth: 1209`.
+  - **Tablette (`820×1024`) :** `scrolledHorizontally: false`, `bodyWidth: 805`, `mainWidth: 749` (carrousel horizontal confiné).
+  - **Mobile (`390×844`) :** `scrolledHorizontally: false`, `bodyWidth: 375`, `mainWidth: 375`, `.toolbar` 2×2 + bouton pleine largeur, cartes 1 colonne.
+- **Prochaines améliorations prioritaires :** Phase 27 (debounce `schedulePersist` sur `/api/ingest`) et Phase 22 (dictionnaire de synonymes configurables par profil).
+
 ---
 
 ## Protocole de vérification & Commandes (Windows)
 
 ```bat
-node --test                 :: Exécuter tous les tests automatisés (actuellement 16/16 verts)
+node --test                 :: Exécuter tous les tests automatisés (actuellement 28/28 verts)
 node scripts\diagnostic.js  :: Vérifier Node >= 20, droits data/, port 3002, config
 node scripts\backup.js backup   :: Créer une sauvegarde horodatée dans backups/
 node src\server.js          :: Démarrer le serveur sur http://127.0.0.1:3002
