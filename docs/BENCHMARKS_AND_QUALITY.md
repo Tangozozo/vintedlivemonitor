@@ -12,7 +12,7 @@
 ```mermaid
 xychart-beta
   title "Benchmarks v2.0.0 avec SQLite WAL + LocalVision (ms, plus bas = meilleur)"
-  x-axis ["100 annonces", "1 000 annonces", "1 000 (50% doublons)", "20 + webhook 40ms (affichage)", "Redémarrage 20k seen"]
+  x-axis ["100", "1 000", "1 000 (50% dup)", "Webhook 40ms", "Restart 20k"]
   y-axis "Durée (ms)" 0 --> 110
   bar [16.50, 97.46, 38.66, 2.35, 23.49]
 ```
