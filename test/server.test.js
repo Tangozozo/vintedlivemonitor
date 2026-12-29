@@ -145,3 +145,11 @@ test('Phase 19 : rotation des sauvegardes (--keep N) et attente /health dans STA
     await fsp.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('Phase 20 : accessibilité clavier (bouton import + focus trap + restauration focus) (AUD-14, AUD-15)', async () => {
+  const root = path.join(__dirname, '..');
+  const html = await fsp.readFile(path.join(root, 'public', 'index.html'), 'utf8');
+  const js = await fsp.readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.ok(html.includes('id="importProfilesBtn"'), 'Bouton import clavier manquant');
+  assert.ok(js.includes('getFocusable') && js.includes('lastModalTrigger'), 'Focus trap / restauration focus manquants');
+});

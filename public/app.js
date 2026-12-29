@@ -17,6 +17,7 @@ let state = {
 
 let savedOnly = false;
 let loading = false;
+let lastModalTrigger = null;
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -262,8 +263,7 @@ function openProfileModal(profile = null) {
   $('#pfKeywords').value = (profile?.keywords || []).join(', ');
   $('#pfExclude').value = (profile?.excludeKeywords || []).join(', ');
   $('#pfDeleteBtn').classList.toggle('is-hidden', !(profile && !profile.builtin));
-  $('#profileModal').classList.add('open');
-  $('#pfLabel').focus();
+  openModal($('#profileModal'), $('#pfLabel'));
 }
 
 function openNotifModal() {
@@ -276,12 +276,28 @@ function openNotifModal() {
   $('#nfDiscord').value = '';
   $('#nfTgToken').value = '';
   $('#nfTgChat').value = '';
-  $('#notifModal').classList.add('open');
-  $('#nfMinScore').focus();
+  openModal($('#notifModal'), $('#nfMinScore'));
+}
+
+function getFocusable(container) {
+  return [...container.querySelectorAll('button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+    .filter(el => el.offsetParent !== null);
+}
+
+function openModal(modalEl, focusTarget = null) {
+  if (!modalEl) return;
+  lastModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  modalEl.classList.add('open');
+  const target = focusTarget || getFocusable(modalEl)[0];
+  if (target) target.focus();
 }
 
 function closeModals() {
   $$('.modal').forEach(m => m.classList.remove('open'));
+  if (lastModalTrigger && document.contains(lastModalTrigger)) {
+    lastModalTrigger.focus();
+  }
+  lastModalTrigger = null;
 }
 
 async function loadState() {
@@ -345,7 +361,7 @@ document.addEventListener('click', async e => {
           <div class="kv"><span>Rejetés</span><b>${pv.rejected}</b></div>
           ${pv.samples.map(s => `<div class="kv"><span>${esc(s.title)} (${money(s.price)})</span><b>${esc(s.status)} ${s.rejectedReason ? `— ${esc(s.rejectedReason)}` : `(${s.score}/100)`}</b></div>`).join('')}
         `;
-        $('#previewModal').classList.add('open');
+        $('#previewModal').classList.contains('open') ? null : openModal($('#previewModal'));
       } else {
         await api(`/api/profiles/${encodeURIComponent(id)}/${act}`, { method: 'POST', body: '{}' });
         await loadState();
@@ -506,6 +522,14 @@ $('#savedToggle').addEventListener('click', () => {
   render();
 });
 
+document.addEventListener('click', e => {
+  if (e.target.classList?.contains('modal')) closeModals();
+});
+
+$('#importProfilesBtn').addEventListener('click', () => {
+  $('#importProfilesInput').click();
+});
+
 $('#importProfilesInput').addEventListener('change', async e => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -522,7 +546,25 @@ $('#importProfilesInput').addEventListener('change', async e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeModals();
+  if (e.key === 'Escape') {
+    closeModals();
+    return;
+  }
+  if (e.key === 'Tab') {
+    const activeModal = $('.modal.open');
+    if (!activeModal) return;
+    const focusable = getFocusable(activeModal);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 });
 
 loadState();

@@ -14,7 +14,7 @@
 | **Série II — Veille & Innovation** | `v1.1.0` | Veille concurrentielle, backlog Gunpla/MH, aperçu, rejets repêchables, multi-baisses, digest, latences par étape | Phases 11 à 14 | **4 / 4 Terminées** |
 | **Série III — Correctifs Critiques P0** | `v1.1.1` | Conformité CSP `style-src 'self'` (zéro `style=` inline) + regex Gunpla/MH avec négations françaises | Phases 15 à 16 | **2 / 2 Terminées** |
 | **Série IV — Fiabilité, Réseau & Windows** | `v1.1.2` | Timeouts `fetch`, Telegram 1024 car., validation `photo`, `req.destroy()`, concurrence `processQueue`, purge `prices`, `.tmp`, `START-WINDOWS.bat`, rotation backups | Phases 17 à 19 | **3 / 3 Terminées** |
-| **Série V — Accessibilité WCAG 2.2 & UX** | `v1.2.x` | Import clavier, focus trap modales, persistance `theme`/`sourceMode`, `previewProfile` enrichi | Phases 20 à 21 | **0 / 2 À faire** |
+| **Série V — Accessibilité WCAG 2.2 & UX** | `v1.2.x` | Import clavier, focus trap modales, persistance `theme`/`sourceMode`, `previewProfile` enrichi | Phases 20 à 21 | **1 / 2 Validées** |
 | **Série VI — Intelligence Métier** | `v1.3.0` | Dictionnaire synonymes par profil, export comparables depuis favoris, connecteur exemple `/api/ingest` | Phase 22 | **0 / 1 Planifiée** |
 | **Série VII — Optimisation Profonde** | `v1.2.0` | Cache regex borné, notifieur concurrent non bloquant, index `O(1)`, store compact, SSE incrémentale, `p99`, charge & debounce `/api/ingest` | Phases 23 à 27 | **4 / 5 Validées** |
 
@@ -163,7 +163,8 @@ Chaque critique identifiée lors de l'auto-audit multi-personas est rattachée �
 - **Fichiers concernés** : `public/index.html`, `public/styles.css`, `public/app.js`.
 - **Dépendances** : Phase 16.
 - **Critères de réussite** : Navigation intégrale au clavier sans perte de focus ni sortie de modale.
-- **Statut** : `À faire`
+- **Résultat après implémentation** : Bouton `#importProfilesBtn` natif, focus trap `Tab`/`Shift+Tab` + restauration du focus (`lastModalTrigger`) sur les 3 modales ; `26/26` tests verts (dont test Phase 20 et conformité CSP zéro `style=` inline).
+- **Statut** : `validé`
 
 ### Phase 21 — Fluidité SSE, Persistance UI & Aperçu réaliste (`AUD-16`, `AUD-17`, `AUD-18`)
 - **Objectif** : Supprimer le double fetch SSE, préserver l'état UI et enrichir l'aperçu avant activation.

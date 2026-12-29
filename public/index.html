@@ -64,7 +64,8 @@
           <h2 id="profilesTitle" class="orn-title">Profils de chasse simultanés</h2>
           <div class="profile-actions">
             <button class="goth-btn" data-action="exportProfiles">Exporter profils</button>
-            <label class="goth-btn pointer">Importer profils<input id="importProfilesInput" type="file" accept="application/json" class="sr-only"></label>
+            <button type="button" class="goth-btn" id="importProfilesBtn">Importer profils</button>
+            <input id="importProfilesInput" type="file" accept="application/json" class="sr-only" tabindex="-1" aria-hidden="true">
             <button class="goth-btn primary" data-action="openProfileModal">＋ Nouveau profil</button>
           </div>
         </div>

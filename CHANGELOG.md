@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [1.2.1-wip — Phase 20] — 2026-12-29
+### Accessibilité WCAG 2.2 & Vérification Windows
+- **Phase 20 (`AUD-14`, `AUD-15`)** :
+  - Remplacement du `<label>` caché par un vrai `<button id="importProfilesBtn">` atteignable au clavier (`Tab` / `Entrée`).
+  - Ajout d'un focus trap (`Tab` / `Shift+Tab` bouclé), fermeture sur clic fond et restauration automatique du focus (`lastModalTrigger`) sur `#profileModal`, `#notifModal` et `#previewModal`.
+  - Vérification en direct du démarrage `node src/server.js` et de la sonde `/health` (`200`) via `cmd.exe` sous Windows.
+  - Test automatisé ajouté (`26/26` tests verts).
+
 ## [1.2.0] — 2026-12-29
 ### Optimisations de performance (Série VII — Phases 23 à 26)
 - **Pipeline non bloquant & Notifieur concurrent** (`src/pipeline.js`, `src/notifier.js`) : découplage affichage/notification (778× plus rapide sur webhook lent `40 ms`), concurrence bornée `concurrency = 4`, file bornée `maxQueueSize = 500`, `whenIdle()`.
