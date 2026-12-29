@@ -2,6 +2,7 @@
 
 ## [1.1.0] — 2026-12-29
 ### Ajouté
+- Documentation technique complète dans `docs/` (`ARCHITECTURE.md`, `API_REFERENCE.md`, `SCORING_AND_DATA_MODEL.md`, `SECURITY_AND_COMPLIANCE.md`, `BENCHMARKS_AND_QUALITY.md`, `OPERATIONS_WINDOWS.md`) avec diagrammes Mermaid (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `erDiagram`, `xychart-beta`).
 - Étude concurrentielle ([COMPETITOR_ANALYSIS.md](COMPETITOR_ANALYSIS.md)) et backlog priorisé ([FEATURE_BACKLOG.md](FEATURE_BACKLOG.md)).
 - Aperçu des résultats d'un profil avant activation (`POST /api/profiles/:id/preview`).
 - Quarantaine des 100 derniers rejets avec motif explicite et repêchage en 1 clic (`POST /api/rejected/:id/rescue`).

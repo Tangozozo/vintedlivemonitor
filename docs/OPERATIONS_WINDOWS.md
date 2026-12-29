@@ -1,0 +1,52 @@
+# Guide Opérationnel Windows — Vinted Monitor (`v1.1.0`)
+
+---
+
+## 1. Prérequis et particularité PowerShell
+
+- **Node.js `>= 20`** (vérifié sur `v24.22.0`).
+- **Aucune installation `npm install` requise** : le projet n'utilise aucune dépendance externe.
+- **Piège Windows connu :** si la stratégie d'exécution PowerShell bloque `npm.ps1` (`PSSecurityException / UnauthorizedAccess`), n'utilisez pas `npm` dans PowerShell — appelez directement `node` ou double-cliquez sur [START-WINDOWS.bat](file:///c:/Users/lovej/Documents/Moniteur%20vinted/START-WINDOWS.bat).
+
+---
+
+## 2. Démarrage & Diagnostic
+
+```bat
+:: 1. Diagnostic complet (Node >= 20, écriture data/, port 3002, config, cookies)
+node scripts\diagnostic.js
+
+:: 2. Lancement en 1 clic (vérifie le diagnostic, ouvre le navigateur, démarre le serveur)
+START-WINDOWS.bat
+
+:: 3. Lancement manuel sur un autre port si 3002 est occupé
+set PORT=3005 && node src\server.js
+```
+
+---
+
+## 3. Sauvegarde & Restauration (`scripts/backup.js`)
+
+Le script [scripts/backup.js](file:///c:/Users/lovej/Documents/Moniteur%20vinted/scripts/backup.js) sauvegarde `config.json` (s'il existe) et tous les fichiers `data/*.json` dans un dossier horodaté `backups/backup-<ISO>/`.
+
+```bat
+:: Créer une sauvegarde horodatée
+node scripts\backup.js backup
+
+:: Restaurer la sauvegarde la plus récente
+node scripts\backup.js restore
+
+:: Restaurer une sauvegarde spécifique
+node scripts\backup.js restore backup-2026-12-29T00-25-19-742Z
+```
+
+---
+
+## 4. Dépannage rapide
+
+| Symptôme | Cause probable | Action recommandée |
+|---|---|---|
+| `Catalogue Vinted` passe en `suspended` (`HTTP 401/403/429`) | Session absente/expirée ou limite de requêtes Vinted | Laisser le cooldown se terminer, basculer sur `Simulateur local` pour tester, ou alimenter `POST /api/ingest`. |
+| `npm : Impossible de charger npm.ps1` | Politique d'exécution PowerShell Windows | Utiliser `node src\server.js`, `node --test`, `node scripts\diagnostic.js` ou `START-WINDOWS.bat`. |
+| Notifications navigateur absentes | Permission `Notification` non accordée | Ouvrir `Notifications → Configurer` dans l'interface et accepter la demande du navigateur. |
+| Port `3002` déjà utilisé | Autre instance ou service local sur `:3002` | Fermer l'autre processus ou lancer avec `set PORT=3005 && node src\server.js`. |
