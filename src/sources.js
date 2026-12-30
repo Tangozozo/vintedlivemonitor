@@ -113,9 +113,13 @@ class VintedCatalogSource {
         const parsed = JSON.parse(await fsp.readFile(candidate, 'utf8'));
         const list = Array.isArray(parsed) ? parsed : parsed?.cookies;
         if (Array.isArray(list) && list.length) {
-          this.cookies = list;
-          if (this.guard.lastStatus === 'auth_required') this.guard.recordSuccess();
-          return list.length;
+          const now = Date.now();
+          const valid = list.filter(c => !c?.expires || c.expires <= 0 || c.expires * 1000 > now);
+          if (valid.length) {
+            this.cookies = valid;
+            if (this.guard.lastStatus === 'auth_required') this.guard.recordSuccess();
+            return valid.length;
+          }
         }
       } catch {
         // Ignore missing or unreadable cookie files
@@ -134,8 +138,10 @@ class VintedCatalogSource {
       Origin: 'https://www.vinted.fr',
       'X-Requested-With': 'XMLHttpRequest'
     };
-    if (this.cookies.length) {
-      headers.Cookie = this.cookies.map(c => `${c.name}=${c.value}`).join('; ');
+    const now = Date.now();
+    const valid = this.cookies.filter(c => !c?.expires || c.expires <= 0 || c.expires * 1000 > now);
+    if (valid.length) {
+      headers.Cookie = valid.map(c => `${c.name}=${c.value}`).join('; ');
     }
     return headers;
   }
