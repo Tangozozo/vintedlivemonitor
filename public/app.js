@@ -42,7 +42,7 @@ const statusLabels = {
   purchased: 'Acheté', listed: 'Mis en vente', sold: 'Vendu'
 };
 const transitions = {
-  new: ['review', 'favorite', 'ignored'],
+  new: ['review', 'favorite', 'purchased', 'ignored'],
   review: ['new', 'favorite', 'ignored', 'purchased'],
   favorite: ['new', 'review', 'ignored', 'purchased'],
   ignored: ['new', 'review'],
@@ -85,6 +85,8 @@ function closeModal(modalEl) {
   if (modalEl === $('#detailModal')) detail = null;
   if (lastModalTrigger && document.contains(lastModalTrigger)) {
     lastModalTrigger.focus();
+  } else {
+    $('.side-tab.active')?.focus();
   }
   lastModalTrigger = null;
   if (pendingRender) {
@@ -98,6 +100,8 @@ function closeAllModals() {
   detail = null;
   if (lastModalTrigger && document.contains(lastModalTrigger)) {
     lastModalTrigger.focus();
+  } else {
+    $('.side-tab.active')?.focus();
   }
   lastModalTrigger = null;
   if (pendingRender) {

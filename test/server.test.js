@@ -97,6 +97,22 @@ test('Serveur HTTP : CSRF, cycle de vie profils, ingestion, favoris, masquage se
     }).then(r => r.json());
     assert.ok(preview.total >= 1);
 
+    // 5b. Asset gothic-texture.png + purge profil
+    const assetRes = await fetch(`${baseUrl}/assets/gothic-texture.png`);
+    assert.equal(assetRes.status, 200);
+    assert.equal(assetRes.headers.get('content-type'), 'image/png');
+    assert.ok((await assetRes.arrayBuffer()).byteLength > 100);
+
+    const clearedRes = await fetch(`${baseUrl}/api/profiles/monster-high/clear`, {
+      method: 'POST',
+      headers,
+      body: '{}'
+    });
+    assert.equal(clearedRes.status, 200);
+    const cleared = await clearedRes.json();
+    assert.ok(Array.isArray(cleared.items));
+    assert.equal(cleared.items.some(it => it.profileId === 'monster-high'), false);
+
     // 6. Phase 17 : payload > 256 Ko détruit proprement sans crash
     const oversized = JSON.stringify({ item: { id: 'big', title: 'X'.repeat(270000), price: 10 } });
     let rejectedOrReset = false;

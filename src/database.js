@@ -6,7 +6,7 @@ const { DatabaseSync } = require('node:sqlite');
 
 const STATUSES = ['new', 'review', 'favorite', 'ignored', 'purchased', 'listed', 'sold'];
 const TRANSITIONS = {
-  new: ['review', 'favorite', 'ignored'],
+  new: ['review', 'favorite', 'purchased', 'ignored'],
   review: ['new', 'favorite', 'ignored', 'purchased'],
   favorite: ['new', 'review', 'ignored', 'purchased'],
   ignored: ['new', 'review'],

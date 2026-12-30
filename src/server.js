@@ -495,6 +495,12 @@ async function createApp(options = {}) {
       const deleted = repository.deleteReference(parts[2]);
       if (!deleted) return sendJson(res, 404, { error: 'Référence introuvable' });
       recognizer.invalidateCache(deleted.side);
+      const refId = Number(deleted.id);
+      for (const item of manager.items) {
+        if (item.profileId === deleted.side && item.recognition?.referenceId === refId) {
+          item.recognition = recognizer.inspectSyncFallback(item, deleted.side);
+        }
+      }
       broadcast('state', fullState());
       return sendJson(res, 200, { deleted: true });
     }
