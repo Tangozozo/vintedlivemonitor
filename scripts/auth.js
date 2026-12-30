@@ -2,6 +2,23 @@
 
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const readline = require('node:readline');
+
+function waitForEnter(promptText, browser) {
+  return new Promise((resolve, reject) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    const onDisconnect = () => {
+      rl.close();
+      reject(new Error('Fenêtre fermée avant l’enregistrement de la session.'));
+    };
+    browser.once('disconnected', onDisconnect);
+    rl.question(promptText, () => {
+      browser.off('disconnected', onDisconnect);
+      rl.close();
+      resolve();
+    });
+  });
+}
 
 (async () => {
   let chromium;
@@ -10,7 +27,7 @@ const path = require('node:path');
   } catch {
     console.error('Playwright non installé (projet zéro dépendance).');
     console.error('Option 1 : copie ton cookies.json (ou dossier cookies/) depuis ton ancien dossier Nightshade dans ce projet.');
-    console.error('Option 2 : installe playwright localement (npm install playwright) puis relance node scripts/auth.js.');
+    console.error('Option 2 : installe playwright localement (npm.cmd install --no-save playwright) puis relance node scripts/auth.js.');
     process.exitCode = 1;
     return;
   }
@@ -25,40 +42,20 @@ const path = require('node:path');
     return;
   }
 
-  let disconnected = false;
-  browser.on('disconnected', () => { disconnected = true; });
-
   const context = await browser.newContext({ locale: 'fr-FR' });
   const page = await context.newPage();
-  console.log('Connecte-toi à ton compte Vinted dans la fenêtre. Délai maximal : 5 minutes.');
-  await page.goto('https://www.vinted.fr/member/general/login', { waitUntil: 'domcontentloaded' });
+  await page.goto('https://www.vinted.fr/', { waitUntil: 'domcontentloaded' });
 
-  const deadline = Date.now() + 300000;
-  let authenticated = false;
-  while (Date.now() < deadline && !disconnected && !page.isClosed()) {
-    const cookies = await context.cookies();
-    const hasAuthCookie = cookies.some(c => c.name === 'access_token_web' || c.name === 'refresh_token_web');
-    const url = page.url();
-    if (hasAuthCookie && !/\/(login|signup)/i.test(url)) {
-      authenticated = true;
-      break;
-    }
-    await page.waitForTimeout(1000);
-  }
+  await waitForEnter(
+    'Connecte-toi à ton compte Vinted dans la fenêtre, puis appuie sur Entrée ici pour enregistrer cookies.json : ',
+    browser
+  );
 
-  if (disconnected || page.isClosed()) {
-    console.error('Fenêtre fermée avant la fin de la connexion.');
-    process.exitCode = 1;
-    return;
-  }
-  if (!authenticated) {
-    await browser.close();
-    throw new Error('Connexion non détectée dans le délai de 5 minutes');
-  }
-
-  // Laisse le temps aux cookies finaux post-redirection de s'écrire
-  await page.waitForTimeout(2000);
   const cookies = await context.cookies();
+  if (!cookies.length) {
+    await browser.close();
+    throw new Error('Aucun cookie capturé');
+  }
 
   const destination = path.join(__dirname, '..', 'cookies.json');
   await fsp.writeFile(destination, JSON.stringify(cookies, null, 2), { mode: 0o600 });
